@@ -1,25 +1,12 @@
 import { useState, useEffect } from 'react';
 import { 
     Stack, Button, Text, Switch, MultiSelect, 
-    NumberInput, TextInput, Select, Paper, Collapse, Group, RangeSlider, Tooltip
+    NumberInput, TextInput, Select, Paper, Collapse, Group, RangeSlider
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { IconInfoCircle } from '@tabler/icons-react';
-import { SiteRequest, getReactionTags, getBuildingBlocks, getServerLimits, BuildingBlockOption, ServerLimits, serverCap, serverLimitNote } from '../api';
-
-const DEFAULT_REACTION_TAGS = [
-    "amide coupling", "amide", "C-N bond formation", "C-N",
-    "alkylation", "N-arylation", "azole", "amination"
-];
-
-const LabelWithTooltip = ({ label, tooltip }: { label: string, tooltip: string }) => (
-    <Group gap={5}>
-        <Text size="sm" fw={500}>{label}</Text>
-        <Tooltip label={tooltip} multiline w={220} withArrow>
-            <IconInfoCircle size={14} style={{ cursor: 'help', color: 'var(--mantine-color-dimmed)' }} />
-        </Tooltip>
-    </Group>
-);
+import { SiteRequest, DEFAULT_REACTION_TAGS, serverCap, serverLimitNote } from '../api';
+import { useFormOptions } from '../useFormOptions';
+import { LabelWithTooltip } from './LabelWithTooltip';
 
 interface SiteFormProps {
     onSubmit: (values: Omit<SiteRequest, 'molecule'>) => void;
@@ -29,28 +16,7 @@ interface SiteFormProps {
 export function SiteForm({ onSubmit, isLoading }: SiteFormProps) {
     const [showFilters, setShowFilters] = useState(false);
     const [showAdvanced, setShowAdvanced] = useState(false);
-    const [reactionTags, setReactionTags] = useState<string[]>(DEFAULT_REACTION_TAGS);
-    const [bbSources, setBbSources] = useState<BuildingBlockOption[]>([
-        { value: 'test', label: 'Test Set' }
-    ]);
-    const [serverLimits, setServerLimits] = useState<ServerLimits | null>(null);
-    const [isServerMode, setIsServerMode] = useState(false);
-    const limits = isServerMode ? serverLimits : null;
-
-    useEffect(() => {
-        getReactionTags().then(tags => {
-            if (tags && tags.length > 0) setReactionTags(tags);
-        }).catch(err => console.error("Failed to fetch reaction tags", err));
-        
-        getBuildingBlocks().then(bbs => {
-            if (bbs && bbs.length > 0) setBbSources(bbs);
-        }).catch(err => console.error("Failed to fetch building blocks", err));
-        
-        getServerLimits().then(res => {
-            setServerLimits(res.limits);
-            setIsServerMode(res.server_mode);
-        }).catch(err => console.error("Failed to fetch server limits", err));
-    }, []);
+    const { reactionTags, bbSources, limits } = useFormOptions();
     
     const form = useForm({
         initialValues: {
@@ -62,8 +28,7 @@ export function SiteForm({ onSubmit, isLoading }: SiteFormProps) {
             max_evals_per_comp: 10000,
             max_products_per_comp: 1000,
             max_total_products: 1000,
-            
-            // Property Rules
+
             rule_MW: [0, 250] as [number, number],
             rule_HBD: [0, 2] as [number, number],
             rule_HBA: [0, 5] as [number, number],
@@ -75,16 +40,11 @@ export function SiteForm({ onSubmit, isLoading }: SiteFormProps) {
         },
     });
 
-    // Update bb_source when bbSources changes
     useEffect(() => {
         if (bbSources.length > 0 && !bbSources.find(b => b.value === form.values.bb_source)) {
             form.setFieldValue('bb_source', bbSources[0].value);
         }
     }, [bbSources]);
-
-    useEffect(() => {
-        form.setFieldValue('reaction_tags', DEFAULT_REACTION_TAGS);
-    }, []);
 
     const handleSubmit = (values: typeof form.values) => {
         // Parse reactive sites "1, 2, 5" -> [1, 2, 5]
@@ -96,7 +56,6 @@ export function SiteForm({ onSubmit, isLoading }: SiteFormProps) {
              if (reactive_sites.length === 0) reactive_sites = undefined;
         }
 
-        // Parse struct rules (SMARTS)
         let struct_rules: string[] | undefined = undefined;
         if (values.struct_rules_str && values.struct_rules_str.trim()) {
             struct_rules = values.struct_rules_str.split(',').map(s => s.trim()).filter(s => s.length > 0);

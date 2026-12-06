@@ -378,7 +378,6 @@ def get_svg_mol_with_bbs(
                 hit_bonds.append(bond_between.GetIdx())
         hit_bonds_list.append(hit_bonds)
 
-    # Draw the molecule with highlighted building blocks
     draw_opts = Draw.MolDrawOptions()
     draw_opts.clearBackground = None
     drawing = Draw.MolDraw2DSVG(width, height)

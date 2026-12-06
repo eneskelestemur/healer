@@ -5,7 +5,6 @@ import { Notifications } from '@mantine/notifications'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App.tsx'
 
-// Import styles
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 

@@ -43,7 +43,7 @@ For log levels and progress bars, see [Logging & Progress](logging.md).
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--sim-threshold` | Minimum fragment-to-BB similarity | `0.5` |
-| `--max-bbs-per-frag` | Cap BBs per fragment, `-1` for unlimited | `-1` |
+| `--max-bbs-per-frag` | Keep the N most similar BBs per fragment; `-1` uses `--sim-threshold` | `-1` |
 | `--n-compositions` | Compositions to consider | `10` |
 | `--retro-depth` | Retrosynthesis tree depth | `1` |
 | `--min-frag-size` | Minimum fragment size in heavy atoms | `3` |

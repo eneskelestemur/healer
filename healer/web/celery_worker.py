@@ -12,7 +12,6 @@ from celery.signals import worker_process_init
 import healer.utils.rdkit_monkey_patch  # noqa: F401
 from healer.web.interface import run_enumeration_job
 
-# Get Redis URL from environment or default to localhost
 REDIS_URL = os.environ.get("HEALER_REDIS_URL", "redis://localhost:6379/0")
 
 celery_app = Celery("healer_worker", broker=REDIS_URL, backend=REDIS_URL)

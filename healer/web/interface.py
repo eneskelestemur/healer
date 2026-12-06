@@ -12,6 +12,7 @@ from rdkit import Chem
 
 from healer.application.healer import FragmentHEALER, MoleculeHEALER, SiteHEALER
 from healer.domain.bb_repository import count_records, load_libraries, resolve_bb_path
+from healer.web.models import DEFAULT_SITE_RULES
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,6 @@ SERVER_MODE = os.environ.get("HEALER_SERVER_MODE", "false").lower() == "true"
 
 WORKERS_PER_JOB = int(os.environ.get("HEALER_WORKERS_PER_JOB", 1))
 
-# Default limits for server mode (can be overridden via env vars)
 SERVER_LIMITS = {
     "max_evals_per_comp": int(os.environ.get("HEALER_LIMIT_MAX_EVALS", 1000000)),
     "max_products_per_comp": int(os.environ.get("HEALER_LIMIT_MAX_PRODUCTS", 1000)),
@@ -150,18 +150,6 @@ def create_molecule_healer(
     use_fragment_healer: bool = False,
 ) -> Union[MoleculeHEALER, FragmentHEALER]:
 
-    if reaction_tags is None:
-        reaction_tags = [
-            "amide coupling",
-            "amide",
-            "C-N bond formation",
-            "C-N",
-            "alkylation",
-            "N-arylation",
-            "azole",
-            "amination",
-        ]
-
     common_kwargs = {
         "bb_source": bb_source,
         "reaction_tags": reaction_tags,
@@ -186,37 +174,10 @@ def create_site_healer(
     shuffle_bb_order: bool = False,
 ) -> SiteHEALER:
 
-    if reaction_tags is None:
-        reaction_tags = [
-            "amide coupling",
-            "amide",
-            "C-N bond formation",
-            "C-N",
-            "alkylation",
-            "N-arylation",
-            "azole",
-            "amination",
-        ]
-
-    if rules is None:
-        rules = {
-            "MW": (0, 100),
-            "HBD": (0, 5),
-            "HBA": (0, 5),
-            "TPSA": (0, 100),
-            "RotB": (0, 10),
-            "Rings": (0, 10),
-            "ArRings": (0, 5),
-            "Chiral": (0, 5),
-        }
-
-    if struct_rules is None:
-        struct_rules = []
-
     return SiteHEALER(
         bb_source=bb_source,
         reaction_tags=reaction_tags,
-        rules=rules,
+        rules=DEFAULT_SITE_RULES if rules is None else rules,
         struct_rules=struct_rules,
         shuffle_bb_order=shuffle_bb_order,
         verbose=verbose,

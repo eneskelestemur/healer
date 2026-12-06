@@ -81,7 +81,6 @@ def test_molecule_healer_pipeline(molecule_healer: MoleculeHEALER):
     # Always ≥1 row: query mol is row 0 by construction
     assert len(results) >= 1, "get_results returned an empty list"
 
-    # Every row must have a 'Product' key with a parseable SMILES
     for row in results:
         assert "Product" in row, f"Row missing 'Product' key: {row.keys()}"
         mol = Chem.MolFromSmiles(row["Product"])
@@ -146,7 +145,6 @@ def test_molecule_healer_reruns_on_different_mol(test_bb_repository: BBRepositor
     )
     assert len(results) >= 1
 
-    # Re-use the same instance
     healer.set_query_mol(
         PENICILLIN_SMILES, n_compositions=5, retro_tree_depth=1, min_frag_size=3
     )

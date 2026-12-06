@@ -14,7 +14,6 @@ from rdkit.Chem import (
 
 from healer.domain.building_block import BuildingBlock
 
-# List of tuples with target and method names to patch
 PATCH_TARGETS = [
     (Chem, ["MolToSmiles", "MolToSmarts", "SanitizeMol", "GetMolFrags"]),
     (

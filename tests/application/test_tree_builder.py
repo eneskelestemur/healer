@@ -26,13 +26,10 @@ def test_zero_depth(penicillin, reactions):
 
 
 def test_depth1_splits(penicillin, reactions):
-    # Depth 1: expect at least one split into two fragments
     tree = RetrosynthesisTree(penicillin, reactions, max_depth=1)
     tree.build()
     paths = tree.get_composition_paths()
-    # There should be at least one path splitting into 2 fragments
     assert any(len(p.fragments) == 2 for p in paths)
-    # All paths should have at most one step and up to two fragments
     for path in paths:
         assert len(path.steps) <= 1
         assert 1 <= len(path.fragments) <= 2
@@ -43,7 +40,6 @@ def test_min_heavy_atoms_filter(penicillin, reactions):
     tree = RetrosynthesisTree(penicillin, reactions, max_depth=2, min_heavy_atoms=100)
     tree.build()
     paths = tree.get_composition_paths()
-    # No splits
     assert len(paths) == 0
 
 
@@ -110,7 +106,6 @@ def test_generous_budget_matches_unbounded_tree(penicillin, reactions):
 
 
 def test_custom_fragments_constructor():
-    # You can create a CompositionPath directly from fragments
     dummy = Chem.MolFromSmiles("CCO")
     cp = CompositionPath.from_fragments((dummy,))
     assert cp.steps is None

@@ -23,9 +23,6 @@ from healer.utils.progress import progress_bar
 logger = logging.getLogger(__name__)
 
 
-### Input Loading ###
-
-
 def load_input(input_path: str, column: str = "smiles") -> list[str]:
     """
     Load SMILES from various input formats.
@@ -39,7 +36,6 @@ def load_input(input_path: str, column: str = "smiles") -> list[str]:
     """
     path = Path(input_path)
 
-    # Direct SMILES string
     if not path.exists():
         mol = Chem.MolFromSmiles(input_path)
         if mol is not None:
@@ -54,16 +50,11 @@ def load_input(input_path: str, column: str = "smiles") -> list[str]:
 
     if suffix in (".csv", ".smi", ".txt"):
         df = pd.read_csv(str(path))
-        # Try to find SMILES column
         if column in df.columns:
             return df[column].dropna().tolist()
-        # Fallback to first column
         return df.iloc[:, 0].dropna().tolist()
 
     raise ValueError(f"Unsupported file format: {suffix}")
-
-
-### Config File Support ###
 
 
 def load_config(config_path: str) -> dict:
@@ -77,13 +68,9 @@ def merge_args_with_config(
 ) -> argparse.Namespace:
     """Merge config file values with command-line args (CLI takes precedence)."""
     for key, value in config.items():
-        # Only set if not explicitly provided on command line
         if not hasattr(args, key) or getattr(args, key) is None:
             setattr(args, key, value)
     return args
-
-
-### View Command ###
 
 
 def cmd_view(args: argparse.Namespace) -> None:
@@ -93,25 +80,19 @@ def cmd_view(args: argparse.Namespace) -> None:
         logger.error("Invalid SMILES: %s", args.smiles)
         return
 
-    # Generate SVG with atom indices
     svg_data_uri = utils.get_svg_mol(mol, show_idx=True)
 
     if args.output:
-        # Save to file if requested
         svg_bytes = base64.b64decode(svg_data_uri.split(",")[1])
         with open(args.output, "wb") as f:
             f.write(svg_bytes)
         logger.info("Saved molecule SVG to: %s", args.output)
     else:
-        # Open in browser via temp file
         svg_bytes = base64.b64decode(svg_data_uri.split(",")[1])
         with tempfile.NamedTemporaryFile(suffix=".svg", delete=False) as f:
             f.write(svg_bytes)
             temp_path = f.name
         webbrowser.open(f"file://{temp_path}")
-
-
-### Enumeration Command Handlers ###
 
 
 def get_init_kwargs(args: argparse.Namespace, healer_type: str) -> dict:
@@ -252,28 +233,23 @@ def run_enumeration(
 
 def cmd_enumerate(args: argparse.Namespace, healer_type: str) -> None:
     """Run enumeration for molecule/site/fragment commands."""
-    # Load config if provided
     if args.config:
         config = load_config(args.config)
         args = merge_args_with_config(args, config)
 
-    # Load input
     smiles_list = load_input(args.input, getattr(args, "column", "smiles"))
     logger.info("Loaded %d molecule(s) from input", len(smiles_list))
 
-    # Build kwargs
     init_kwargs = get_init_kwargs(args, healer_type)
     query_kwargs = get_query_kwargs(args, healer_type)
     enumerate_kwargs = get_enumerate_kwargs(args)
     results_kwargs = get_results_kwargs(args)
 
-    # Save args for reproducibility
     args_dict = vars(args).copy()
-    args_dict.pop("func", None)  # Remove function reference
+    args_dict.pop("func", None)
     with open("healer_args.json", "w") as f:
         json.dump(args_dict, f, indent=2)
 
-    # Run enumeration
     run_enumeration(
         healer_type,
         smiles_list,
@@ -286,12 +262,8 @@ def cmd_enumerate(args: argparse.Namespace, healer_type: str) -> None:
     )
 
 
-### Argument Parser Construction ###
-
-
 def add_common_args(parser: argparse.ArgumentParser) -> None:
     """Add arguments common to all enumeration commands."""
-    # Input/Output
     parser.add_argument("input", help="SMILES string or input file (.smi, .csv, .sdf)")
     parser.add_argument(
         "-o",
@@ -304,7 +276,6 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--config", help="JSON config file path")
 
-    # Building blocks and reactions
     parser.add_argument(
         "--bb-source",
         default="US_stock",
@@ -323,7 +294,7 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
         "--shuffle", action="store_true", help="Shuffle building block order"
     )
 
-    # Enumeration limits (approximate; bound run time rather than give exact counts)
+    # Limits are approximate: they bound run time rather than give exact counts.
     parser.add_argument(
         "--max-evals",
         type=int,
@@ -343,7 +314,6 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
         help="Max total products, stops enumeration (approximate)",
     )
 
-    # Output options
     parser.add_argument(
         "--similarity",
         action="store_true",
@@ -353,7 +323,6 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
         "--properties", action="store_true", help="Calculate molecular properties"
     )
 
-    # Execution
     parser.add_argument(
         "--n-jobs",
         type=int,
@@ -384,7 +353,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    # --- molecule subcommand ---
     mol_parser = subparsers.add_parser(
         "molecule", help="Enumerate from whole molecules"
     )
@@ -399,7 +367,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-bbs-per-frag",
         type=int,
         default=-1,
-        help="Max BBs per fragment, -1 for unlimited (default: -1)",
+        help="Keep the N most similar BBs per fragment; -1 uses --sim-threshold (default: -1)",
     )
     mol_parser.add_argument(
         "--n-compositions",
@@ -430,7 +398,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     mol_parser.set_defaults(func=lambda args: cmd_enumerate(args, "molecule"))
 
-    # --- site subcommand ---
     site_parser = subparsers.add_parser(
         "site", help="Enumerate at specific reactive sites"
     )
@@ -453,7 +420,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     site_parser.set_defaults(func=lambda args: cmd_enumerate(args, "site"))
 
-    # --- fragment subcommand ---
     frag_parser = subparsers.add_parser(
         "fragment", help="Enumerate from pre-split fragments"
     )
@@ -468,11 +434,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-bbs-per-frag",
         type=int,
         default=-1,
-        help="Max BBs per fragment, -1 for unlimited (default: -1)",
+        help="Keep the N most similar BBs per fragment; -1 uses --sim-threshold (default: -1)",
     )
     frag_parser.set_defaults(func=lambda args: cmd_enumerate(args, "fragment"))
 
-    # --- view subcommand ---
     view_parser = subparsers.add_parser("view", help="View molecule with atom indices")
     view_parser.add_argument("smiles", help="SMILES string to visualize")
     view_parser.add_argument(
@@ -491,7 +456,6 @@ def main():
     parser = build_parser()
     args = parser.parse_args()
 
-    # Configure logging based on verbosity
     if args.command != "view":
         if args.quiet:
             level = logging.WARNING
@@ -505,7 +469,6 @@ def main():
             datefmt="%H:%M:%S",
         )
 
-    # Execute command
     args.func(args)
 
 

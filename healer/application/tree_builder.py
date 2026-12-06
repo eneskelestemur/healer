@@ -154,8 +154,6 @@ class RetrosynthesisTree:
         Check whether the given pair of reactants meets all criteria.
         Currently filters on minimum heavy atom count but can be extended.
         """
-        # if (r1.GetNumHeavyAtoms() < self.min_heavy_atoms or r2.GetNumHeavyAtoms() < self.min_heavy_atoms):
-        #     return False
         if any(not utils.sanitize_mol(r)[0] for r in (r1, r2)):
             return False
         if any(r.GetNumHeavyAtoms() < self.min_heavy_atoms for r in (r1, r2)):

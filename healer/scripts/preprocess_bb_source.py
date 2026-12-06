@@ -15,7 +15,6 @@ from tqdm import tqdm
 
 import healer.utils.utils as utils
 
-# Get reactions path from package data
 _HEALER_PKG = Path(__file__).parent.parent
 _REACTIONS_FILE = _HEALER_PKG / "data" / "reactions" / "reactions.json"
 
@@ -113,7 +112,6 @@ def extract_zip_if_needed(input_file: str, verbose: bool = True) -> str:
         with zipfile.ZipFile(input_file, "r") as zip_ref:
             zip_ref.extractall(extract_dir)
 
-        # Find the SDF file in the extracted directory
         sdf_files = list(extract_dir.glob("*.sdf"))
         if not sdf_files:
             raise FileNotFoundError(f"No SDF file found in extracted ZIP: {input_file}")
@@ -171,10 +169,8 @@ def main(
         verbose (bool): Whether to print progress information.
         n_workers (int): Number of worker processes. Default 1 (sequential).
     """
-    # Extract ZIP file if needed
     sdf_file = extract_zip_if_needed(input_file, verbose)
 
-    # Determine output path
     sdf_path = Path(sdf_file)
     if output_dir:
         out_dir = Path(output_dir)

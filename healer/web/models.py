@@ -6,6 +6,21 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
+from healer.application.healer import DEFAULT_REACTION_TAGS
+
+# Narrower than the engine's DEFAULT_BB_RULES, so a web request that leaves the
+# rules out does not run against nearly the whole library.
+DEFAULT_SITE_RULES: Dict[str, Tuple[int, int]] = {
+    "MW": (0, 100),
+    "HBD": (0, 5),
+    "HBA": (0, 5),
+    "TPSA": (0, 100),
+    "RotB": (0, 10),
+    "Rings": (0, 10),
+    "ArRings": (0, 5),
+    "Chiral": (0, 5),
+}
+
 
 class MoleculeRequest(BaseModel):
     molecule: str = Field(..., description="SMILES string of the query molecule")
@@ -13,16 +28,7 @@ class MoleculeRequest(BaseModel):
         "test", description="Building block source (e.g., 'test', 'US_stock')"
     )
     reaction_tags: List[str] = Field(
-        default=[
-            "amide coupling",
-            "amide",
-            "C-N bond formation",
-            "C-N",
-            "alkylation",
-            "N-arylation",
-            "azole",
-            "amination",
-        ],
+        default_factory=lambda: list(DEFAULT_REACTION_TAGS),
         description="List of reaction tags to filter reactions",
     )
     custom_sites: Optional[List[Tuple[int, int]]] = Field(
@@ -39,13 +45,13 @@ class MoleculeRequest(BaseModel):
     retro_tree_depth: int = Field(1, description="Depth of retrosynthesis tree")
     min_frag_size: int = Field(3, description="Minimum fragment size")
 
-    # New/Renamed fields
     max_bbs_per_frag: int = Field(
-        -1, description="Max building blocks per fragment (-1 for unlimited)"
+        -1,
+        description="Most similar building blocks kept per fragment; <= 0 uses "
+        "sim_threshold instead",
     )
     shuffle_bb_order: bool = Field(False, description="Shuffle building block order")
 
-    # Limits
     max_evals_per_comp: Optional[int] = Field(
         None, description="Max reaction attempts per composition"
     )
@@ -61,32 +67,14 @@ class SiteRequest(BaseModel):
     molecule: str = Field(..., description="SMILES string of the query molecule")
     bb_source: str = Field("test", description="Building block source")
     reaction_tags: List[str] = Field(
-        default=[
-            "amide coupling",
-            "amide",
-            "C-N bond formation",
-            "C-N",
-            "alkylation",
-            "N-arylation",
-            "azole",
-            "amination",
-        ],
+        default_factory=lambda: list(DEFAULT_REACTION_TAGS),
         description="List of reaction tags",
     )
     reactive_sites: Optional[List[int]] = Field(
         None, description="List of reactive atom indices"
     )
     rules: Optional[Dict[str, Tuple[int, int]]] = Field(
-        default={
-            "MW": (0, 500),
-            "HBD": (0, 5),
-            "HBA": (0, 10),
-            "TPSA": (0, 200),
-            "RotB": (0, 10),
-            "Rings": (0, 10),
-            "ArRings": (0, 5),
-            "Chiral": (0, 5),
-        },
+        default_factory=lambda: dict(DEFAULT_SITE_RULES),
         description="Property rules (min, max)",
     )
     struct_rules: Optional[List[str]] = Field(
@@ -95,7 +83,6 @@ class SiteRequest(BaseModel):
 
     shuffle_bb_order: bool = Field(False, description="Shuffle building block order")
 
-    # Limits
     max_evals_per_comp: Optional[int] = Field(
         None, description="Max reaction attempts per composition"
     )

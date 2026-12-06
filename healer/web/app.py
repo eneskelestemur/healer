@@ -10,13 +10,11 @@ from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
 
-# Load environment variables from the root directory
 root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 env_path = os.path.join(root_dir, ".env")
 if os.path.exists(env_path):
     load_dotenv(env_path)
 
-# Check if web dependencies are available
 try:
     from fastapi import FastAPI
     from fastapi.exceptions import HTTPException
@@ -48,7 +46,6 @@ def _create_app():
             )
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
-    # Enable CORS - allow frontend and production domain
     allowed_origins = [
         "http://localhost:3000",  # Local React dev
         "http://127.0.0.1:3000",  # Local IP
@@ -70,7 +67,6 @@ def _create_app():
     async def health_check():
         return {"status": "ok", "message": "HEALER API is running"}
 
-    # Mount static files if they exist
     static_dir = os.path.join(os.path.dirname(__file__), "static")
     if os.path.exists(static_dir) and os.listdir(static_dir):
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
@@ -78,7 +74,7 @@ def _create_app():
     return app
 
 
-# Create app only if dependencies are available (for uvicorn import)
+# None without the web extra; uvicorn imports this module-level app.
 app = _create_app() if _WEB_AVAILABLE else None
 
 

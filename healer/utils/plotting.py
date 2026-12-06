@@ -73,11 +73,9 @@ def plot_retrosynthesis_tree(
         from healer.application.tree_builder import SplitNode
 
         if isinstance(obj, SplitNode):
-            # edges to branches
             for branch in obj.children:
                 bx, by = positions[branch]
                 ax.plot([x, bx], [y, by], "k-")
-            # node label/image
             if name_prop == "image":
                 img = Draw.MolToImage(obj.molecule, size=(150, 100))
                 im = OffsetImage(img, zoom=0.5)
@@ -102,7 +100,6 @@ def plot_retrosynthesis_tree(
                     bbox={"boxstyle": "round", "fc": "white", "ec": "black", "lw": 0.5},
                 )
         else:
-            # SplitBranch edges to split-nodes
             for child in obj.children:
                 cx, cy = positions[child]
                 ax.plot([x, cx], [y, cy], "k--")

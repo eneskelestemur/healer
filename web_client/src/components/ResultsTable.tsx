@@ -41,7 +41,6 @@ function MoleculeImage({ smiles, bbs, alpha, bgColor }: { smiles: string, bbs: s
 function ResultRow({ row, bbKeys }: { row: EnumerationResult, bbKeys: string[] }) {
     const [showImage, setShowImage] = useState(false);
     
-    // Collect BB smiles for highlighting
     const bbs = useMemo(() => bbKeys.map(k => row[k]).filter(Boolean), [row, bbKeys]);
     
     const colorKey = row.stoplight_color ? row.stoplight_color.toLowerCase() : '';
@@ -116,7 +115,6 @@ export function ResultsTable({ results }: ResultsTableProps) {
     const fixedKeys = ['Product', 'Similarity_to_query', 'Reaction_name', 'stoplight_color', 'QED'];
     
     const bbKeys = useMemo(() => {
-        // Scan all results to find all unique BB keys
         const allKeys = new Set<string>();
         displayResults.forEach(row => {
             Object.keys(row).forEach(k => {

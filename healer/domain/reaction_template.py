@@ -83,11 +83,10 @@ class ReactionTemplate21:
             key: val for key, val in reaction_json.items() if key in cls_parameters
         }
 
-        # check for the fact that reaction_smarts could be called syn_smarts
+        # Some entries store the SMARTS under 'syn_smarts'.
         if "syn_smarts" in reaction_json.keys():
             valid_params["reaction_smarts"] = reaction_json["syn_smarts"]
 
-        # add in the name
         valid_params["name"] = name
 
         return ReactionTemplate21(**valid_params)

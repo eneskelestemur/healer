@@ -1,12 +1,16 @@
 import axios from 'axios';
 
-// --- Types ---
+export const DEFAULT_REACTION_TAGS = [
+    "amide coupling", "amide", "C-N bond formation", "C-N",
+    "alkylation", "N-arylation", "azole", "amination"
+];
+
 
 export interface MoleculeRequest {
     molecule: string;
     bb_source: string;
     reaction_tags: string[];
-    custom_sites?: [number, number][]; // List of tuples
+    custom_sites?: [number, number][];
     sim_threshold: number;
     n_compositions: number;
     randomize_compositions: boolean;
@@ -72,7 +76,6 @@ export interface JobStatusResponse {
     error?: string;
 }
 
-// --- API Functions ---
 
 const api = axios.create({
     baseURL: '/api',

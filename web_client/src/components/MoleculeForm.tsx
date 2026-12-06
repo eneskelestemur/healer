@@ -1,25 +1,13 @@
 import { useState, useEffect } from 'react';
 import { 
     Stack, Button, Slider, Text, Switch, MultiSelect, 
-    NumberInput, TextInput, Select, Paper, Collapse, Alert, Group, Tooltip
+    NumberInput, TextInput, Select, Paper, Collapse, Alert, Group
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { IconAlertCircle, IconInfoCircle } from '@tabler/icons-react';
-import { MoleculeRequest, getReactionTags, getBuildingBlocks, getServerLimits, BuildingBlockOption, ServerLimits, serverCap, serverLimitNote } from '../api';
-
-const DEFAULT_REACTION_TAGS = [
-    "amide coupling", "amide", "C-N bond formation", "C-N",
-    "alkylation", "N-arylation", "azole", "amination"
-];
-
-const LabelWithTooltip = ({ label, tooltip }: { label: string, tooltip: string }) => (
-    <Group gap={5}>
-        <Text size="sm" fw={500}>{label}</Text>
-        <Tooltip label={tooltip} multiline w={220} withArrow>
-            <IconInfoCircle size={14} style={{ cursor: 'help', color: 'var(--mantine-color-dimmed)' }} />
-        </Tooltip>
-    </Group>
-);
+import { IconAlertCircle } from '@tabler/icons-react';
+import { MoleculeRequest, DEFAULT_REACTION_TAGS, serverCap, serverLimitNote } from '../api';
+import { useFormOptions } from '../useFormOptions';
+import { LabelWithTooltip } from './LabelWithTooltip';
 
 interface MoleculeFormProps {
     onSubmit: (values: Omit<MoleculeRequest, 'molecule'>) => void;
@@ -29,28 +17,7 @@ interface MoleculeFormProps {
 
 export function MoleculeForm({ onSubmit, isLoading, isMultiFragment }: MoleculeFormProps) {
     const [showAdvanced, setShowAdvanced] = useState(false);
-    const [reactionTags, setReactionTags] = useState<string[]>(DEFAULT_REACTION_TAGS);
-    const [bbSources, setBbSources] = useState<BuildingBlockOption[]>([
-        { value: 'test', label: 'Test Set' }
-    ]);
-    const [serverLimits, setServerLimits] = useState<ServerLimits | null>(null);
-    const [isServerMode, setIsServerMode] = useState(false);
-    const limits = isServerMode ? serverLimits : null;
-
-    useEffect(() => {
-        getReactionTags().then(tags => {
-            if (tags && tags.length > 0) setReactionTags(tags);
-        }).catch(err => console.error("Failed to fetch reaction tags", err));
-        
-        getBuildingBlocks().then(bbs => {
-            if (bbs && bbs.length > 0) setBbSources(bbs);
-        }).catch(err => console.error("Failed to fetch building blocks", err));
-        
-        getServerLimits().then(res => {
-            setServerLimits(res.limits);
-            setIsServerMode(res.server_mode);
-        }).catch(err => console.error("Failed to fetch server limits", err));
-    }, []);
+    const { reactionTags, bbSources, limits } = useFormOptions();
     
     const form = useForm({
         initialValues: {
@@ -71,7 +38,6 @@ export function MoleculeForm({ onSubmit, isLoading, isMultiFragment }: MoleculeF
         },
     });
 
-    // Update bb_source when bbSources changes (set first available)
     useEffect(() => {
         if (bbSources.length > 0 && !bbSources.find(b => b.value === form.values.bb_source)) {
             form.setFieldValue('bb_source', bbSources[0].value);
@@ -80,15 +46,15 @@ export function MoleculeForm({ onSubmit, isLoading, isMultiFragment }: MoleculeF
 
     // Pull the threshold into range once the server limits arrive
     useEffect(() => {
-        if (!isServerMode || !serverLimits) return;
+        if (!limits) return;
         const clamped = Math.min(
-            Math.max(form.values.sim_threshold, serverLimits.sim_threshold_min),
-            serverLimits.sim_threshold_max
+            Math.max(form.values.sim_threshold, limits.sim_threshold_min),
+            limits.sim_threshold_max
         );
         if (clamped !== form.values.sim_threshold) {
             form.setFieldValue('sim_threshold', clamped);
         }
-    }, [isServerMode, serverLimits]);
+    }, [limits]);
 
     const handleSubmit = (values: typeof form.values) => {
         // Parse custom sites string "1-2, 3-4" -> [[1,2], [3,4]]

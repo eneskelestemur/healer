@@ -114,7 +114,6 @@ def test_beam_search_optimizer_pipeline(beam_healer: MoleculeHEALER):
     )
     assert len(results) >= 1
     assert all(Chem.MolFromSmiles(r["Product"]) is not None for r in results)
-    # At least some products should have an optimization_score
     scored = [
         r
         for r in results

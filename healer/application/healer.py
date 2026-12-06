@@ -38,10 +38,8 @@ try:
 except ImportError:
     _CUDA_AVAILABLE = False
 
-# Configure logging
 logger = logging.getLogger(__name__)
 
-# Get the absolute path to the healer package data directory
 _HEALER_PKG = Path(__file__).parent.parent
 _DATA_DIR = _HEALER_PKG / "data"
 _REACTIONS_FILE = _DATA_DIR / "reactions" / "reactions.json"
@@ -140,35 +138,28 @@ class _BaseHEALER(abc.ABC):
         self._show_progress: Optional[bool] = show_progress
         self.verbose: int = int(progress_enabled(show_progress))
 
-        # Core attributes
         self.query_mol: Chem.Mol = None
         self._compositions: List[Union[CompositionPath, CompositionWithBBs]] = []
         self.enumerated_molecules: List[EnumerationRecord] = []
 
-        # Reaction attributes
         self.reactions: List[ReactionTemplate21] = []
         self.reaction_tags: Union[List[str], str] = []
         self._reactions: List[ReactionTemplate21] = []  # all reactions loaded from JSON
 
-        # Load reactions first (needed to filter BBs)
         self._load_reactions(reaction_tags)
 
-        # Use injected repository or get/create one via cache
         if bb_repository is not None:
             self._bb_repo = bb_repository
         else:
             self._bb_repo = get_repository(bb_source)
 
-        # Ensure BBs are loaded (reaction-agnostic, loads all BBs)
         if not self._bb_repo.is_loaded:
             self._bb_repo.load(show_progress=self._show_progress)
 
-        # Optional shuffling (creates a shuffled index, not a copy)
         self._bb_shuffle_indices: Optional[np.ndarray] = None
         if shuffle_bb_order:
             self._bb_shuffle_indices = np.random.permutation(len(self._bb_repo))
 
-        # Fingerprint generator
         self._fp_generator = get_fingerprint_generator()
 
     def __getstate__(self):
@@ -185,7 +176,6 @@ class _BaseHEALER(abc.ABC):
         """Get building blocks compatible with current reactions."""
         bbs = self._bb_repo.get_bbs_for_reactions(self.reactions)
         if self._bb_shuffle_indices is not None:
-            # Apply shuffle - filter indices to valid range
             valid_indices = self._bb_shuffle_indices[
                 self._bb_shuffle_indices < len(bbs)
             ]
@@ -248,7 +238,6 @@ class _BaseHEALER(abc.ABC):
             reaction_tags: a reaction tag, list of tags, or 'all'.
         """
         if not self._reactions:
-            # Reactions haven't been loaded yet, do full load
             self._load_reactions(reaction_tags)
             return
 
@@ -425,7 +414,6 @@ class _BaseHEALER(abc.ABC):
                     if stage_records:
                         stage_records = optimizer.filter(stage_records, depth)
 
-                # Score and collect products
                 mols = [rec.product for rec in stage_records]
                 scores = optimizer.evaluate_batch(mols)
                 comp_products = []
@@ -749,7 +737,6 @@ class _BaseHEALER(abc.ABC):
         max_bb = self.max_bbs
         max_rxn = max_bb - 1
 
-        # Build each row as a dict
         rows = []
         for r in self.enumerated_molecules:
             row = {
@@ -768,7 +755,7 @@ class _BaseHEALER(abc.ABC):
                 row[f"URL{i + 1}"] = (
                     r.bbs[i].get_parsed_prop("URL") if i < len(r.bbs) else ""
                 )
-            row = {**row, **r.props}  # Add any additional properties
+            row = {**row, **r.props}
             rows.append(row)
 
         df = pd.DataFrame(rows)
@@ -932,7 +919,7 @@ class SiteHEALER(_BaseHEALER):
 
         self.reactive_sites = reactive_sites if reactive_sites else []
 
-        self._compositions = []  # reset compositions
+        self._compositions = []
 
     def _process_query_mol(self, protect_neighbors: bool = False) -> None:
         if not isinstance(self.query_mol, Chem.Mol):
@@ -1064,9 +1051,8 @@ class MoleculeHEALER(_BaseHEALER):
             bb_repository: optional pre-loaded BBRepository for sharing across instances.
             shuffle_bb_order: whether to shuffle the order of building blocks.
             sim_threshold: similarity threshold for filtering building blocks.
-            max_bbs_per_frag: maximum number of building blocks per fragment.
-                If <= 0, all building blocks will be considered. Otherwise, the similarity
-                threshold will be adjusted to the number of building blocks.
+            max_bbs_per_frag: number of most similar building blocks kept per
+                fragment, in place of sim_threshold. If <= 0, sim_threshold is used.
             show_progress: whether to draw progress bars. None draws them when
                 stderr is a terminal.
             verbose: deprecated alias for show_progress.
@@ -1148,7 +1134,7 @@ class MoleculeHEALER(_BaseHEALER):
         self.min_frag_size = min_frag_size
         self.max_retro_nodes = max_retro_nodes
 
-        self._compositions = []  # reset compositions
+        self._compositions = []
 
     def _process_query_mol(self) -> None:
         """
@@ -1187,7 +1173,6 @@ class MoleculeHEALER(_BaseHEALER):
                 self.randomize_compositions, self.random_seed
             )
 
-        # Log compositions at debug level
         logger.debug(
             "Generated %d composition(s):\n%s",
             len(self._compositions),
@@ -1334,9 +1319,8 @@ class FragmentHEALER(MoleculeHEALER):
             bb_repository: optional pre-loaded BBRepository for sharing across instances.
             shuffle_bb_order: whether to shuffle the order of building blocks.
             sim_threshold: similarity threshold for filtering building blocks.
-            max_bbs_per_frag: maximum number of building blocks per fragment.
-                If <= 0, all building blocks will be considered. Otherwise, the similarity
-                threshold will be adjusted to the number of building blocks.
+            max_bbs_per_frag: number of most similar building blocks kept per
+                fragment, in place of sim_threshold. If <= 0, sim_threshold is used.
             show_progress: whether to draw progress bars. None draws them when
                 stderr is a terminal.
             verbose: deprecated alias for show_progress.
@@ -1392,7 +1376,7 @@ class FragmentHEALER(MoleculeHEALER):
             f"SanitizeMol failed: {flag}"
         )
 
-        self._compositions = []  # reset compositions
+        self._compositions = []
 
     def _process_query_mol(self) -> None:
         """

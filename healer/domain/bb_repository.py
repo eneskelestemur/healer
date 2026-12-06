@@ -269,11 +269,9 @@ class BBRepository:
                 if not isinstance(bb_rxn_annotations, dict):
                     bb_rxn_annotations = {}
 
-                # Store the BB
                 bb_idx = len(self._all_bbs)
                 self._all_bbs.append(bb)
 
-                # Index by all reactions this BB is compatible with
                 for rxn_name in bb_rxn_annotations.keys():
                     if rxn_name not in self._reaction_bb_indices:
                         self._reaction_bb_indices[rxn_name] = set()
@@ -380,8 +378,6 @@ class BBRepository:
         self.__dict__.update(state)
         self._supplier = SDMolSupplier(self.source_path, sanitize=True)
 
-
-##### Module-Level Cache for Session-Wide Sharing #####
 
 _REPOSITORY_CACHE: Dict[str, BBRepository] = {}
 

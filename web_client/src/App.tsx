@@ -44,7 +44,6 @@ function App() {
   const [showIndices, setShowIndices] = useState(true);
   const [initialMolfile, setInitialMolfile] = useState<string | undefined>(undefined);
 
-  // Fetch server mode and example molecule on mount
   useEffect(() => {
     getServerMode().then(setServerMode).catch(() => setServerMode('local'));
     
@@ -52,7 +51,6 @@ function App() {
     convertSmilesToMol(exampleSmiles).then(setInitialMolfile).catch(console.error);
   }, []);
 
-  // --- Mutations ---
 
   const cancelMutation = useMutation({
     mutationFn: cancelJob,
@@ -88,7 +86,6 @@ function App() {
     }
   });
 
-  // --- Polling ---
 
   const jobQuery = useQuery({
      queryKey: ['jobStatus', currentJobId],
@@ -106,13 +103,11 @@ function App() {
     }
   }, [jobQuery.data, results.length]);
 
-  // --- Handlers ---
 
   const handleStructChange = useDebouncedCallback(async (smiles: string) => {
       const dotCount = (smiles.match(/\./g) || []).length;
       setIsMultiFragment(dotCount >= 1);
       
-      // Fetch atom indices visualization
       if (smiles) {
           try {
               const data = await getMolWithIndices(smiles);

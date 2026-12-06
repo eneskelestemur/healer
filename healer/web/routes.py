@@ -41,13 +41,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
-# ============================================================================
-# Mode Detection
-# ============================================================================
-
 USE_CELERY = SERVER_MODE
 
-# Try to import Celery components only if needed
 celery_app = None
 task_enumerate_molecule = None
 task_enumerate_site = None
@@ -79,10 +74,6 @@ if USE_CELERY:
 if not USE_CELERY:
     logger.info("Running in LOCAL mode (synchronous)")
 
-# ============================================================================
-# In-Memory Job Store (for local mode)
-# ============================================================================
-
 _local_jobs: Dict[str, Dict[str, Any]] = {}
 
 
@@ -109,11 +100,6 @@ def _run_job_sync(job_id: str, job_type: str, params: dict) -> None:
         }
 
 
-# ============================================================================
-# Enumeration Endpoints
-# ============================================================================
-
-
 def _limited(params: dict, job_type: str) -> dict:
     try:
         return apply_server_limits(params, job_type)
@@ -123,14 +109,13 @@ def _limited(params: dict, job_type: str) -> dict:
 
 @router.post("/enumerate/molecule", response_model=JobSubmitResponse)
 async def submit_molecule_enumeration(request: MoleculeRequest):
-    params = request.model_dump() if hasattr(request, "model_dump") else request.dict()
+    params = request.model_dump()
     params = _limited(params, "molecule")
 
     if USE_CELERY:
         task = task_enumerate_molecule.delay(params)
         return JobSubmitResponse(job_id=task.id, status="submitted")
     else:
-        # Local synchronous mode
         job_id = str(uuid.uuid4())
         _run_job_sync(job_id, "molecule", params)
         return JobSubmitResponse(job_id=job_id, status="submitted")
@@ -138,14 +123,13 @@ async def submit_molecule_enumeration(request: MoleculeRequest):
 
 @router.post("/enumerate/site", response_model=JobSubmitResponse)
 async def submit_site_enumeration(request: SiteRequest):
-    params = request.model_dump() if hasattr(request, "model_dump") else request.dict()
+    params = request.model_dump()
     params = _limited(params, "site")
 
     if USE_CELERY:
         task = task_enumerate_site.delay(params)
         return JobSubmitResponse(job_id=task.id, status="submitted")
     else:
-        # Local synchronous mode
         job_id = str(uuid.uuid4())
         _run_job_sync(job_id, "site", params)
         return JobSubmitResponse(job_id=job_id, status="submitted")
@@ -166,7 +150,6 @@ async def get_job_status(job_id: str):
 
         return response
     else:
-        # Local mode
         if job_id not in _local_jobs:
             raise HTTPException(status_code=404, detail="Job not found")
 
@@ -186,15 +169,13 @@ async def cancel_job(job_id: str):
     """Cancel a running or pending job."""
     if USE_CELERY:
         try:
-            # Revoke the task - terminate=True kills running tasks
             celery_app.control.revoke(job_id, terminate=True)
             return {"job_id": job_id, "status": "cancelled"}
         except Exception as e:
             logger.error("Failed to cancel job %s: %s", job_id, e)
             raise HTTPException(status_code=500, detail="Failed to cancel job") from e
     else:
-        # Local mode - can't really cancel synchronous jobs
-        # But we can mark it as cancelled if it exists
+        # A local job runs inside its submit request, so it has already finished.
         if job_id in _local_jobs:
             _local_jobs[job_id]["status"] = "CANCELLED"
             return {
@@ -252,11 +233,6 @@ async def download_job_results(job_id: str):
     return response
 
 
-# ============================================================================
-# Utility Endpoints
-# ============================================================================
-
-
 class SmilesRequest(BaseModel):
     smiles: str
 
@@ -272,23 +248,9 @@ class RenderRequest(BaseModel):
 async def get_reaction_tags():
     """Return a list of available reaction tags."""
     try:
-        # Reaction tags always come from package data
-        healer_pkg = Path(__file__).parent.parent
-        reaction_tags_path = healer_pkg / "data" / "reactions" / "reaction_tags.txt"
-
-        if not reaction_tags_path.exists():
-            logger.warning("reaction_tags.txt not found, returning default tags")
-            return [
-                "amide coupling",
-                "amide",
-                "C-N bond formation",
-                "C-N",
-                "alkylation",
-                "N-arylation",
-                "azole",
-                "amination",
-            ]
-
+        reaction_tags_path = (
+            Path(__file__).parent.parent / "data" / "reactions" / "reaction_tags.txt"
+        )
         with open(reaction_tags_path, "r") as f:
             tags = [line.strip() for line in f if line.strip()]
 
@@ -360,16 +322,14 @@ async def render_result(request: RenderRequest):
     try:
         smiles = request.smiles.strip()
         alpha = float(request.alpha)
-        # get tuple from bgColor: 'rgba(235, 64, 52, 0.06)' -> (235, 64, 52)
+        # 'rgba(235, 64, 52, 0.06)' -> (235 / 255, 64 / 255, 52 / 255); alpha is dropped.
         bg_color = (
             request.bgColor.replace(" ", "")
             .replace("rgba(", "")
             .replace(")", "")
             .split(",")
         )
-        bg_color = tuple(
-            int(c) / 255.0 for c in bg_color[:3]
-        )  # ignore alpha for bg color
+        bg_color = tuple(int(c) / 255.0 for c in bg_color[:3])
         if request.bbs:
             valid_bbs = [bb for bb in request.bbs if bb and bb.strip()]
             if valid_bbs:

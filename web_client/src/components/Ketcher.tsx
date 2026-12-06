@@ -28,7 +28,6 @@ export const Ketcher = forwardRef<KetcherRef, KetcherProps>(({ onStructChange, i
         }
     }));
 
-    // Initialize Ketcher connection
     useEffect(() => {
         const iframe = iframeRef.current;
         if (!iframe) return;
@@ -47,7 +46,6 @@ export const Ketcher = forwardRef<KetcherRef, KetcherProps>(({ onStructChange, i
         checkKetcher(); 
     }, []);
 
-    // Handle initial molfile
     useEffect(() => {
         if (isReady && ketcherInstance && initialMolfile) {
             ketcherInstance.setMolecule(initialMolfile);
@@ -68,7 +66,7 @@ export const Ketcher = forwardRef<KetcherRef, KetcherProps>(({ onStructChange, i
                  } catch (e) {
                      // ignore error
                  }
-             }, 1500); // Check every 1.5s
+             }, 1500);
              return () => clearInterval(interval);
         }
     }, [ketcherInstance, onStructChange]);

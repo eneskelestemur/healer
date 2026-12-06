@@ -24,7 +24,6 @@ from healer.application.optimizers import (
     OptimizerError,
 )
 from healer.domain.bb_repository import (
-    _build_bb_paths,
     clear_repository_cache,
     get_repository,
 )
@@ -50,6 +49,5 @@ __all__ = [
     "progress_enabled",
     "get_repository",
     "clear_repository_cache",
-    "_build_bb_paths",
     "__version__",
 ]

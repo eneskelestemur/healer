@@ -35,11 +35,9 @@ def test_health_check(client: TestClient):
 def test_get_building_blocks(client: TestClient):
     resp = client.get("/api/info/building-blocks")
     assert resp.status_code == 200
-    body = resp.json()
-    assert "building_blocks" in body
-    assert isinstance(body["building_blocks"], list)
-    # Must find at least the bundled test SDF
-    assert len(body["building_blocks"]) >= 1
+    libraries = resp.json()["building_blocks"]
+    assert libraries[-1]["key"] == "test"
+    assert all(set(entry) == {"key", "label", "count"} for entry in libraries)
 
 
 def test_get_limits(client: TestClient):
@@ -277,3 +275,12 @@ class TestServerMode:
     ):
         monkeypatch.setitem(server_mode.SERVER_LIMITS, "max_reaction_tags", -1)
         assert "all" in client.get("/api/utils/reaction-tags").json()
+
+    def test_a_library_path_is_rejected(
+        self, client: TestClient, server_mode, test_bb_path
+    ):
+        response = client.post(
+            "/api/enumerate/molecule",
+            json={"molecule": "CCO", "bb_source": test_bb_path},
+        )
+        assert response.status_code == 400

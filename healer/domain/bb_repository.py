@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import logging
 import os
+import tomllib
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Set
@@ -20,52 +22,92 @@ from healer.utils.progress import progress_bar
 logger = logging.getLogger(__name__)
 
 
-_HEALER_PKG = Path(__file__).parent.parent
-_DATA_DIR = _HEALER_PKG / "data"
-_BB_DIR = Path(os.getenv("HEALER_DATA_DIR", str(_DATA_DIR / "buildingblocks")))
+_BB_DATA_DIR = Path(__file__).parent.parent / "data" / "buildingblocks"
+_TEST_BB_PATH = _BB_DATA_DIR / "test_100_bb_processed.sdf"
 
 
-# Named short-keys -> subdirectory patterns, resolved against _BB_DIR.
-# Keeping this here so the CLI (which calls resolve_bb_path directly) also
-# honours HEALER_DATA_DIR.
-def _build_bb_paths() -> Dict[str, str]:
-    return {
-        "US_stock": str(
-            _BB_DIR / "Enamine_Rush-Delivery_Building_Blocks-US" / "*_processed.sdf"
-        ),
-        "EU_stock": str(
-            _BB_DIR / "Enamine_Rush-Delivery_Building_Blocks-EU" / "*_processed.sdf"
-        ),
-        "Global_stock": str(
-            _BB_DIR / "Enamine_Building_Blocks_Stock" / "*_processed.sdf"
-        ),
-        "Molport_Fast_Delivery": str(
-            _BB_DIR
-            / "Molport_Full_BB_PRO_US_EU_UK_0726_Fast_Delivery"
-            / "*_processed.sdf"
-        ),
-        "test": str(_BB_DIR / "test_100_bb_processed.sdf"),
-    }
+@dataclass(frozen=True)
+class Library:
+    """A building block library listed in the data config."""
+
+    key: str
+    label: str
+    path: str
 
 
-def resolve_bb_path(bb_source: str, base_dir: Optional[Path] = None) -> str:
+def load_libraries() -> Dict[str, Library]:
     """
-    Resolve a building block source name or pattern to an actual file path.
+    Load the building block libraries from the data config.
 
-    Args:
-        bb_source: One of "US_stock", "EU_stock", "Global_stock",
-                "Molport_Fast_Delivery", "test",
-                or a direct file path (optionally with glob patterns).
-        base_dir: Optional directory to resolve relative paths against when
-                they are not found as given.
+    The config is the TOML file named by HEALER_DATA_CONFIG, with one table per
+    library. Its key is the table name; ``path`` is required and is resolved
+    against the config's folder when relative; ``label`` defaults to the key.
+    The bundled test set is always appended as "test".
 
     Returns:
-        Resolved absolute file path.
+        Libraries by key, in config order.
 
     Raises:
-        FileNotFoundError: If no file matches the pattern.
+        FileNotFoundError: if HEALER_DATA_CONFIG names a missing file.
+        ValueError: if the config cannot be parsed or an entry is invalid.
     """
-    pattern = _build_bb_paths().get(bb_source, bb_source)
+    libraries: Dict[str, Library] = {}
+    config = os.getenv("HEALER_DATA_CONFIG")
+    if config:
+        libraries.update(_read_data_config(Path(config).expanduser()))
+    elif os.getenv("HEALER_DATA_DIR"):
+        warnings.warn(
+            "HEALER_DATA_DIR is no longer used. Point HEALER_DATA_CONFIG at a "
+            "data config file instead.",
+            FutureWarning,
+            stacklevel=2,
+        )
+    libraries["test"] = Library("test", "Test Set", str(_TEST_BB_PATH))
+    return libraries
+
+
+def _read_data_config(config_path: Path) -> Dict[str, Library]:
+    if not config_path.is_file():
+        raise FileNotFoundError(f"Data config not found: {config_path}")
+    try:
+        with open(config_path, "rb") as f:
+            config = tomllib.load(f)
+    except tomllib.TOMLDecodeError as e:
+        raise ValueError(f"Cannot parse data config {config_path}: {e}") from e
+
+    base_dir = config_path.resolve().parent
+    libraries: Dict[str, Library] = {}
+    for key, entry in config.items():
+        if key == "test":
+            raise ValueError(f'{config_path}: "test" is reserved for the bundled set')
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+            raise ValueError(f"{config_path}: library {key!r} needs a path")
+        path = Path(entry["path"]).expanduser()
+        libraries[key] = Library(
+            key=key,
+            label=entry.get("label", key),
+            path=str(path if path.is_absolute() else base_dir / path),
+        )
+    return libraries
+
+
+def resolve_bb_path(bb_source: str) -> str:
+    """
+    Resolve a building block source to an actual file path.
+
+    Args:
+        bb_source: A library key from the data config, "test", or a file path.
+            Paths and config entries may contain glob patterns, in which case
+            the most recently modified match is used.
+
+    Returns:
+        Resolved file path.
+
+    Raises:
+        FileNotFoundError: If no file matches.
+    """
+    libraries = load_libraries()
+    pattern = libraries[bb_source].path if bb_source in libraries else bb_source
     p = Path(pattern)
 
     if any(ch in pattern for ch in ("*", "?", "[")):
@@ -74,20 +116,11 @@ def resolve_bb_path(bb_source: str, base_dir: Optional[Path] = None) -> str:
         if not matches:
             raise FileNotFoundError(f"No file matches {pattern!r}")
         matches.sort(key=lambda f: f.stat().st_mtime, reverse=True)
-        chosen = matches[0]
-    else:
-        chosen = p
-        if not chosen.exists():
-            if base_dir is not None and not p.is_absolute():
-                candidate = Path(base_dir) / bb_source
-                if candidate.exists():
-                    return str(candidate)
-                raise FileNotFoundError(
-                    f"Building block source not found: {bb_source!r} (looked in {base_dir})"
-                )
-            raise FileNotFoundError(f"Building block file not found: {chosen}")
+        return str(matches[0])
 
-    return str(chosen)
+    if not p.exists():
+        raise FileNotFoundError(f"Building block file not found: {p}")
+    return str(p)
 
 
 _RECORD_COUNT_CACHE: Dict[tuple, int] = {}
@@ -172,9 +205,7 @@ class BBRepository:
         Factory method to create a BBRepository from a source name or path.
 
         Args:
-            bb_source: One of "US_stock", "EU_stock", "Global_stock",
-                "Molport_Fast_Delivery", "test",
-                    or a direct file path.
+            bb_source: A library key from the data config, "test", or a file path.
 
         Returns:
             A new BBRepository instance.
@@ -363,9 +394,7 @@ def get_repository(bb_source: str) -> BBRepository:
     multiple HEALER instances using the same BB source.
 
     Args:
-        bb_source: One of "US_stock", "EU_stock", "Global_stock",
-                "Molport_Fast_Delivery", "test",
-                or a direct file path.
+        bb_source: A library key from the data config, "test", or a file path.
 
     Returns:
         A BBRepository instance (possibly cached).

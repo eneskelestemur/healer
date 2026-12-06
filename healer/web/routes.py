@@ -25,8 +25,8 @@ from healer.utils import utils
 from healer.web.interface import (
     SERVER_MODE,
     apply_server_limits,
-    discover_building_blocks,
     get_server_limits,
+    list_building_blocks,
     run_enumeration_job,
 )
 from healer.web.models import (
@@ -220,7 +220,7 @@ async def get_server_limits_endpoint():
 @router.get("/info/building-blocks")
 def get_available_building_blocks():
     """Return list of available building block libraries."""
-    return {"building_blocks": discover_building_blocks()}
+    return {"building_blocks": list_building_blocks()}
 
 
 @router.get("/jobs/{job_id}/download")

@@ -140,13 +140,18 @@ export const serverLimitNote = (limits: ServerLimits | null, key: keyof ServerLi
 export interface BuildingBlockOption {
     value: string;
     label: string;
-    count?: number;
 }
 
-export const getBuildingBlocks = async () => {
-    const res = await api.get<{ building_blocks: BuildingBlockOption[] }>('/info/building-blocks');
+interface BuildingBlockLibrary {
+    key: string;
+    label: string;
+    count: number;
+}
+
+export const getBuildingBlocks = async (): Promise<BuildingBlockOption[]> => {
+    const res = await api.get<{ building_blocks: BuildingBlockLibrary[] }>('/info/building-blocks');
     return res.data.building_blocks.map(bb => ({
-        ...bb,
+        value: bb.key,
         label: bb.count ? `${bb.label} (${bb.count.toLocaleString()} BBs)` : bb.label,
     }));
 };

@@ -4,9 +4,10 @@ HEALER domain classes.
 
 from healer.domain.bb_repository import (
     BBRepository,
-    _build_bb_paths,
+    Library,
     clear_repository_cache,
     get_repository,
+    load_libraries,
     resolve_bb_path,
 )
 from healer.domain.building_block import BuildingBlock
@@ -25,5 +26,6 @@ __all__ = [
     "get_repository",
     "clear_repository_cache",
     "resolve_bb_path",
-    "_build_bb_paths",
+    "Library",
+    "load_libraries",
 ]

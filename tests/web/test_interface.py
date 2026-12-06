@@ -1,100 +1,27 @@
 """
-Smoke tests for healer.web.interface — building block discovery and path resolution.
+Tests for healer.web.interface — library listing, server limits and job payloads.
 """
-
-from pathlib import Path
 
 import pytest
 
-from healer.domain.bb_repository import resolve_bb_path as repo_resolve_bb_path
-from healer.web.interface import BB_BASE_PATH, discover_building_blocks, resolve_bb_path
+from healer.web.interface import list_building_blocks
 
 
-def test_discover_returns_list():
-    result = discover_building_blocks()
-    assert isinstance(result, list)
+class TestLibraryListing:
+    def test_the_test_set_is_listed_last(self, data_config, test_bb_path):
+        data_config(f'[lib]\npath = "{test_bb_path}"\n')
+        keys = [entry["key"] for entry in list_building_blocks()]
+        assert keys == ["lib", "test"]
 
+    def test_entries_carry_a_label_and_size_but_no_path(self, monkeypatch):
+        monkeypatch.delenv("HEALER_DATA_CONFIG", raising=False)
+        (entry,) = list_building_blocks()
+        assert set(entry) == {"key", "label", "count"}
+        assert entry["label"] == "Test Set" and entry["count"] > 0
 
-def test_discover_finds_test_bb():
-    """The bundled test_100_bb_processed.sdf should always be discoverable."""
-    result = discover_building_blocks()
-    # At minimum the package ships with the test SDF — at least one entry expected
-    assert len(result) >= 1, (
-        "discover_building_blocks returned nothing. "
-        f"BB_BASE_PATH={BB_BASE_PATH} — does test_100_bb_processed.sdf exist there?"
-    )
-
-
-def test_discover_entry_shape():
-    """Every entry must have 'value' and 'label' string fields."""
-    result = discover_building_blocks()
-    for entry in result:
-        assert "value" in entry, f"Entry missing 'value': {entry}"
-        assert "label" in entry, f"Entry missing 'label': {entry}"
-        assert isinstance(entry["value"], str)
-        assert isinstance(entry["label"], str)
-
-
-def test_discover_reports_library_sizes():
-    """Each entry carries the number of building blocks in its file."""
-    result = discover_building_blocks()
-    for entry in result:
-        assert isinstance(entry["count"], int)
-        assert entry["count"] > 0, f"Empty library reported: {entry}"
-
-
-def test_discover_values_are_absolute_paths():
-    """All 'value' fields must be absolute paths that exist on disk."""
-    result = discover_building_blocks()
-    for entry in result:
-        path = Path(entry["value"])
-        assert path.is_absolute(), f"Non-absolute path in discover results: {path}"
-        assert path.exists(), f"Path does not exist on disk: {path}"
-
-
-def test_discover_test_entry_has_expected_label():
-    """The test BB entry should carry the 'Test Set' label."""
-    result = discover_building_blocks()
-    test_entries = [e for e in result if e.get("key") == "test"]
-    if test_entries:
-        assert test_entries[0]["label"] == "Test Set"
-
-
-def test_resolve_named_key_test():
-    """'test' named key resolves to an existing SDF file."""
-    path = resolve_bb_path("test")
-    assert Path(path).exists(), f"Resolved path does not exist: {path}"
-    assert path.endswith(".sdf")
-
-
-def test_resolve_absolute_path(test_bb_path: str):
-    """An absolute path that exists is returned as-is."""
-    result = resolve_bb_path(test_bb_path)
-    assert result == test_bb_path
-
-
-def test_resolve_nonexistent_absolute_path():
-    """An absolute path that does not exist raises FileNotFoundError."""
-    with pytest.raises(FileNotFoundError):
-        resolve_bb_path("/nonexistent/path/to/file.sdf")
-
-
-def test_resolve_bad_key_raises():
-    """An unknown key that is not an existing path raises FileNotFoundError."""
-    with pytest.raises(FileNotFoundError):
-        resolve_bb_path("this_key_does_not_exist_anywhere")
-
-
-def test_repo_resolve_named_key_test():
-    """'test' named key resolves via bb_repository layer to an existing SDF."""
-    path = repo_resolve_bb_path("test")
-    assert Path(path).exists()
-    assert path.endswith(".sdf")
-
-
-def test_repo_resolve_nonexistent_raises():
-    with pytest.raises(FileNotFoundError):
-        repo_resolve_bb_path("/does/not/exist.sdf")
+    def test_a_library_with_a_missing_file_is_left_out(self, data_config):
+        data_config('[gone]\npath = "missing_processed.sdf"\n')
+        assert [entry["key"] for entry in list_building_blocks()] == ["test"]
 
 
 class TestServerLimits:
@@ -157,6 +84,14 @@ class TestServerLimits:
     def test_the_all_tag_is_rejected_while_tags_are_limited(self, server_mode):
         with pytest.raises(ValueError):
             server_mode.apply_server_limits({"reaction_tags": ["All"]})
+
+    def test_a_library_path_is_rejected(self, server_mode, test_bb_path):
+        with pytest.raises(ValueError, match="Unknown building block library"):
+            server_mode.apply_server_limits({"bb_source": test_bb_path})
+
+    def test_a_library_key_is_accepted(self, server_mode):
+        params = {"bb_source": "test"}
+        assert server_mode.apply_server_limits(dict(params)) == params
 
     def test_the_all_tag_is_accepted_without_a_tag_limit(
         self, server_mode, monkeypatch

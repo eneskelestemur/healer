@@ -23,7 +23,7 @@ Invalid molecules are logged and skipped.
 | `-o`, `--output` | Output CSV | `healer_results.csv` |
 | `--column` | SMILES column for CSV input | `smiles` |
 | `--config` | JSON config file of the same options | — |
-| `--bb-source` | Named source or path | `US_stock` |
+| `--bb-source` | Library key from the data config, or a path | `US_stock` |
 | `--reactions` | Comma-separated tags, or `all` | `all` |
 | `--shuffle` | Shuffle building block order | off |
 | `--max-evals` | Max reaction attempts per composition | — |

@@ -25,37 +25,49 @@ preprocess-bb ~/Downloads/Enamine_BBs.zip -o ~/.healer/buildingblocks/ --verbose
 The result is written alongside the input with a `_processed` suffix. Only
 processed files can be used as a `bb_source`.
 
-## Where HEALER looks
+## Data config
 
-Set `HEALER_DATA_DIR` to the directory holding your libraries:
+HEALER finds your libraries through a data config: a TOML file with one table
+per library. Copy
+[`data_config.example.toml`](https://github.com/eneskelestemur/healer/blob/main/data_config.example.toml)
+from the repository, edit it, and point `HEALER_DATA_CONFIG` at it:
 
 ```bash
-export HEALER_DATA_DIR=~/.healer
+export HEALER_DATA_CONFIG=~/.healer/data_config.toml
 ```
 
-HEALER then resolves the named sources below against
-`$HEALER_DATA_DIR/buildingblocks/`.
+```toml
+[US_stock]
+label = "Enamine US Stock"
+path = "Enamine_Rush-Delivery_Building_Blocks-US/*_processed.sdf"
 
-## Named sources
+[my_library]
+label = "In-house Library"
+path = "/data/libraries/my_library_processed.sdf"
+```
 
-| Name | Expected subdirectory |
-|------|----------------------|
-| `US_stock` | `Enamine_Rush-Delivery_Building_Blocks-US/` |
-| `EU_stock` | `Enamine_Rush-Delivery_Building_Blocks-EU/` |
-| `Global_stock` | `Enamine_Building_Blocks_Stock/` |
-| `Molport_Fast_Delivery` | `Molport_Full_BB_PRO_US_EU_UK_0726_Fast_Delivery/` |
-| `test` | The bundled 100-compound set |
+The table name is the key you pass as `bb_source`, in Python, on the command
+line, and through the web API. `path` is required; relative paths resolve
+against the folder holding the config, so keeping the config next to your
+libraries makes the whole folder portable. A glob picks the most recently
+modified match, so a dated Enamine download can be dropped in without renaming.
+`label` is the name shown in the web interface and defaults to the key.
 
-Each directory is globbed for `*_processed.sdf`, and the most recently modified
-match wins — so a dated Enamine download can be dropped in without renaming.
-
+The example config defines `US_stock`, `EU_stock`, `Global_stock` and
+`Molport_Fast_Delivery` with the folder names the vendors' downloads unpack to.
 Catalogs are available from
 [Enamine](https://enamine.net/building-blocks/building-blocks-catalog) and
 [Molport](https://www.molport.com/shop/fast-delivery-bb).
 
+The bundled 100-compound set is always available as `test`, with or without a
+config. Without one, it is the only library.
+
+`HEALER_DATA_DIR` from earlier releases is no longer read; HEALER warns if it is
+set without `HEALER_DATA_CONFIG`.
+
 ## Custom libraries
 
-Pass a path instead of a name:
+A library does not need a config entry. Pass a path instead of a key:
 
 ```python
 from healer import MoleculeHEALER
@@ -63,8 +75,8 @@ from healer import MoleculeHEALER
 h = MoleculeHEALER(bb_source='/path/to/my_library_processed.sdf')
 ```
 
-Relative paths resolve against `$HEALER_DATA_DIR/buildingblocks/`, and glob
-patterns are accepted.
+Relative paths resolve against the working directory, and glob patterns are
+accepted.
 
 SDF properties carried on a building block are picked up by name. The first of
 `id`, `catalog_id` or `molport id` present — matched case-insensitively — is

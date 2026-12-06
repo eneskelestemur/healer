@@ -1,0 +1,27 @@
+# HEALER data config: one table per building block library.
+# Point HEALER_DATA_CONFIG at a copy of this file.
+#
+# The table name is the key passed as bb_source to the Python API, the CLI and
+# the web API. Libraries appear in the web interface in this order, followed
+# by the bundled test set, which is always available as "test".
+#
+#   path   Processed SDF file (required). Relative paths resolve against the
+#          folder holding this file. A glob picks the most recently modified
+#          match, so a dated download can be dropped in without renaming.
+#   label  Name shown in the web interface (defaults to the key).
+
+[US_stock]
+label = "Enamine US Stock"
+path = "Enamine_Rush-Delivery_Building_Blocks-US/*_processed.sdf"
+
+[EU_stock]
+label = "Enamine EU Stock"
+path = "Enamine_Rush-Delivery_Building_Blocks-EU/*_processed.sdf"
+
+[Global_stock]
+label = "Enamine Global Stock"
+path = "Enamine_Building_Blocks_Stock/*_processed.sdf"
+
+[Molport_Fast_Delivery]
+label = "Molport Fast Delivery"
+path = "Molport_Full_BB_PRO_US_EU_UK_0726_Fast_Delivery/*_processed.sdf"

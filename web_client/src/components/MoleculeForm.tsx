@@ -31,7 +31,7 @@ export function MoleculeForm({ onSubmit, isLoading, isMultiFragment }: MoleculeF
     const [showAdvanced, setShowAdvanced] = useState(false);
     const [reactionTags, setReactionTags] = useState<string[]>(DEFAULT_REACTION_TAGS);
     const [bbSources, setBbSources] = useState<BuildingBlockOption[]>([
-        { value: 'test_100_bb_processed.sdf', label: 'Test Set' }
+        { value: 'test', label: 'Test Set' }
     ]);
     const [serverLimits, setServerLimits] = useState<ServerLimits | null>(null);
     const [isServerMode, setIsServerMode] = useState(false);
@@ -54,7 +54,7 @@ export function MoleculeForm({ onSubmit, isLoading, isMultiFragment }: MoleculeF
     
     const form = useForm({
         initialValues: {
-            bb_source: 'test_100_bb_processed.sdf',
+            bb_source: 'test',
             reaction_tags: DEFAULT_REACTION_TAGS as string[],
             sim_threshold: 0.50,
             n_compositions: 10,

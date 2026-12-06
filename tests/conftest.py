@@ -31,6 +31,19 @@ def test_bb_path() -> str:
     return resolve_bb_path("test")
 
 
+@pytest.fixture
+def data_config(tmp_path: Path, monkeypatch):
+    """Write a data config into tmp_path and point HEALER_DATA_CONFIG at it."""
+
+    def write(text: str) -> Path:
+        path = tmp_path / "data_config.toml"
+        path.write_text(text)
+        monkeypatch.setenv("HEALER_DATA_CONFIG", str(path))
+        return path
+
+    return write
+
+
 @pytest.fixture(scope="session")
 def test_bb_repository(test_bb_path: str) -> BBRepository:
     """

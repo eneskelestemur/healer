@@ -48,11 +48,13 @@ set for smoke tests only — it will produce few or no analogs for most queries.
 
 ```bash
 preprocess-bb ~/Downloads/Enamine_BBs.zip -o ~/.healer/buildingblocks/
-export HEALER_DATA_DIR=~/.healer
+export HEALER_DATA_CONFIG=~/.healer/buildingblocks/data_config.toml
 ```
 
-Then use `bb_source="US_stock"`, `"EU_stock"`, `"Global_stock"`,
-`"Molport_Fast_Delivery"`, or a path.
+The data config is a copy of `data_config.example.toml` from the repository,
+listing each library under a key. Then use that key as `bb_source` (the example
+defines `"US_stock"`, `"EU_stock"`, `"Global_stock"`, `"Molport_Fast_Delivery"`),
+or pass a path.
 Preprocessing annotates each block with the reactions it can serve, so it must be
 rerun if reaction templates change.
 

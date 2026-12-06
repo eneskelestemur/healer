@@ -13,7 +13,7 @@ in how the query is turned into fragments.
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `bb_source` | Named source or path to a processed SDF | `'US_stock'` |
+| `bb_source` | Library key from the [data config](building-blocks.md#data-config), or a path to a processed SDF | `'US_stock'` |
 | `reaction_tags` | Tag, list of tags, or `'all'` | see below |
 | `bb_repository` | Pre-loaded `BBRepository` to share | `None` |
 | `shuffle_bb_order` | Randomize building block order | `False` |

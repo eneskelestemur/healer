@@ -6,53 +6,14 @@ Adapted for the internal web package.
 import logging
 import os
 import time
-from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from rdkit import Chem
 
 from healer.application.healer import FragmentHEALER, MoleculeHEALER, SiteHEALER
-from healer.domain.bb_repository import count_records
-from healer.domain.bb_repository import resolve_bb_path as _repo_resolve_bb_path
+from healer.domain.bb_repository import count_records, load_libraries, resolve_bb_path
 
 logger = logging.getLogger(__name__)
-
-# Reactions always come from package data
-HEALER_PKG = Path(__file__).parent.parent
-REACTIONS_PATH = HEALER_PKG / "data" / "reactions" / "reactions.json"
-
-# Building blocks can be overridden via HEALER_DATA_DIR
-_env_data_dir = os.environ.get("HEALER_DATA_DIR")
-if _env_data_dir:
-    BB_BASE_PATH = Path(_env_data_dir)
-else:
-    BB_BASE_PATH = HEALER_PKG / "data" / "buildingblocks"
-
-# Named short-keys usable in both CLI and the web dropdown.
-# Keys match bb_repository.py; subdirectory names are the actual dir names on disk.
-_BB_NAMED_SOURCES: Dict[str, Dict[str, str]] = {
-    "US_stock": {
-        "subdir": "Enamine_Rush-Delivery_Building_Blocks-US",
-        "label": "Enamine US Stock",
-    },
-    "EU_stock": {
-        "subdir": "Enamine_Rush-Delivery_Building_Blocks-EU",
-        "label": "Enamine EU Stock",
-    },
-    "Global_stock": {
-        "subdir": "Enamine_Building_Blocks_Stock",
-        "label": "Enamine Global Stock",
-    },
-    "Molport_Fast_Delivery": {
-        "subdir": "Molport_Full_BB_PRO_US_EU_UK_0726_Fast_Delivery",
-        "label": "Molport Fast Delivery",
-    },
-    "test": {"subdir": None, "label": "Test Set"},
-}
-
-# Fallback pretty-name lookup for any extra SDF files found by rglob
-# (keyed on the stem without "_processed")
-_EXTRA_PRETTY_NAMES: Dict[str, str] = {}
 
 # Stage keys reported while a job runs, in the order they occur.
 STAGES = ("loading", "fragmenting", "enumerating", "profiling")
@@ -86,11 +47,12 @@ def apply_server_limits(
     Apply server limits to request parameters if in server mode.
 
     A limit of -1 disables that limit. Numeric parameters are clamped into
-    range; reaction tags that exceed the limit are rejected.
+    range; reaction tags that exceed the limit are rejected, and so is a
+    building block source that is not a library key.
 
     Raises:
-        ValueError: if the reaction tags exceed the limit, or include "all"
-            while the tag limit is in effect.
+        ValueError: if the source is not a library key, or the reaction tags
+            exceed the limit or include "all" while the tag limit is in effect.
     """
     if not SERVER_MODE:
         return params
@@ -105,6 +67,9 @@ def apply_server_limits(
         value = limited[key]
         if value is None or value <= 0 or value > cap:
             limited[key] = cap
+
+    if "bb_source" in limited and limited["bb_source"] not in load_libraries():
+        raise ValueError(f"Unknown building block library: {limited['bb_source']!r}")
 
     max_tags = SERVER_LIMITS["max_reaction_tags"]
     tags = limited.get("reaction_tags") or []
@@ -138,76 +103,27 @@ def apply_server_limits(
     return limited
 
 
-def discover_building_blocks() -> List[Dict[str, Any]]:
+def list_building_blocks() -> List[Dict[str, Any]]:
     """
-    Discover available processed building block files under BB_BASE_PATH.
+    List the building block libraries from the data config.
 
     Returns:
-        List of dicts with:
-          'value' — absolute path to the SDF file (passed as bb_source to enumeration)
-          'label' — human-readable display name
-          'count' — number of building blocks in the file
-          'key'   — short named key (e.g. "US_stock"), present only for known sources
+        List of dicts with 'key', 'label', and 'count' (number of building
+        blocks). Libraries whose file cannot be found are left out.
     """
-    if not BB_BASE_PATH.exists():
-        logger.warning(f"Building blocks directory not found: {BB_BASE_PATH}")
-        return []
-
-    seen_paths: set = set()
     options: List[Dict[str, Any]] = []
-
-    # 1. Walk named sources first so they appear at the top with their pretty labels
-    for key, info in _BB_NAMED_SOURCES.items():
-        subdir = info["subdir"]
-        if subdir is None:
-            # e.g. "test" — look for *_processed.sdf directly in BB_BASE_PATH
-            matches = sorted(BB_BASE_PATH.glob("*_processed.sdf"))
-        else:
-            target_dir = BB_BASE_PATH / subdir
-            if not target_dir.exists():
-                continue
-            matches = sorted(target_dir.glob("*_processed.sdf"))
-
-        for sdf_path in matches:
-            abs_path = str(sdf_path.resolve())
-            if abs_path in seen_paths:
-                continue
-            seen_paths.add(abs_path)
-            options.append(
-                {
-                    "value": abs_path,
-                    "label": info["label"],
-                    "count": count_records(abs_path),
-                    "key": key,
-                }
+    for library in load_libraries().values():
+        try:
+            path = resolve_bb_path(library.key)
+        except FileNotFoundError:
+            logger.warning(
+                "Building block library %r not found at %s", library.key, library.path
             )
-
-    # 2. Catch any remaining *_processed.sdf files not covered by named sources
-    for sdf_path in sorted(BB_BASE_PATH.rglob("*_processed.sdf")):
-        abs_path = str(sdf_path.resolve())
-        if abs_path in seen_paths:
             continue
-        seen_paths.add(abs_path)
-        stem = sdf_path.stem.replace("_processed", "")
-        label = _EXTRA_PRETTY_NAMES.get(stem, stem.replace("_", " "))
         options.append(
-            {"value": abs_path, "label": label, "count": count_records(abs_path)}
+            {"key": library.key, "label": library.label, "count": count_records(path)}
         )
-
     return options
-
-
-def resolve_bb_path(bb_source: str) -> str:
-    """
-    Resolve a bb_source to an absolute SDF file path.
-
-    Accepts:
-      - A named short-key ("US_stock", "EU_stock", "Global_stock",
-        "Molport_Fast_Delivery", "test")
-      - An absolute path (returned as-is after existence check)
-      - A path relative to BB_BASE_PATH
-    """
-    return _repo_resolve_bb_path(bb_source, base_dir=BB_BASE_PATH)
 
 
 def count_molecular_fragments(smiles: str) -> int:
@@ -244,10 +160,8 @@ def create_molecule_healer(
             "amination",
         ]
 
-    bb_path = resolve_bb_path(bb_source)
-
     common_kwargs = {
-        "bb_source": bb_path,
+        "bb_source": bb_source,
         "reaction_tags": reaction_tags,
         "shuffle_bb_order": shuffle_bb_order,
         "sim_threshold": sim_threshold,
@@ -297,10 +211,8 @@ def create_site_healer(
     if struct_rules is None:
         struct_rules = []
 
-    bb_path = resolve_bb_path(bb_source)
-
     return SiteHEALER(
-        bb_source=bb_path,
+        bb_source=bb_source,
         reaction_tags=reaction_tags,
         rules=rules,
         struct_rules=struct_rules,

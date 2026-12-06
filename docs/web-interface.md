@@ -40,7 +40,9 @@ shared deployment cannot be overwhelmed by one request.
 
 Numeric requests exceeding a cap are clamped rather than rejected. A request
 that leaves an evaluation or product limit unset is given the cap. Requests
-with more reaction tags than allowed are rejected, as is the `all` tag.
+with more reaction tags than allowed are rejected, as is the `all` tag. A
+`bb_source` must be a library key from the data config, or `test`; paths are
+accepted in local mode only.
 
 Set any cap except the similarity range to `-1` to disable it. Disabling
 `HEALER_LIMIT_MAX_RXN_TAGS` also makes the `all` tag available.
@@ -54,8 +56,11 @@ server mode:
 docker compose up
 ```
 
-Copy `.env.example` to `.env` first to set the building block directory and
-limits.
+Copy `.env.example` to `.env` first and set the limits and your libraries. The
+containers see the host folder named by `HEALER_DOCKER_DATA_DIR`, mounted
+read-only, and read the [data config](building-blocks.md#data-config) named by
+`HEALER_DOCKER_DATA_CONFIG` inside it. Keep the config in that folder and give
+its library paths relative to it. Compose refuses to start until both are set.
 
 ## HTTP API
 

@@ -51,7 +51,7 @@ like `--n-jobs` on the command line; `-1` uses all cores. It applies in both
 modes and defaults to `1`. In server mode `CELERY_CONCURRENCY` jobs run at once,
 so up to `CELERY_CONCURRENCY × HEALER_WORKERS_PER_JOB` cores can be busy.
 
-A cancelled or timed-out job leaves its extra processes to finish the batch they
+A canceled or timed-out job leaves its extra processes to finish the batch they
 are on; they exit after a few idle minutes.
 
 ## Docker

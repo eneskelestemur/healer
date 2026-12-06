@@ -158,5 +158,5 @@ keep products in a reasonable range.
 | `query_mol` | SMILES or `Chem.Mol` | — |
 | `reactive_sites` | Atom indices allowed to react | `None` (all atoms) |
 
-Atoms outside `reactive_sites` and their immediate neighbours are protected from
+Atoms outside `reactive_sites` and their immediate neighbors are protected from
 reacting. Leaving it `None` allows reactions anywhere and logs a warning.

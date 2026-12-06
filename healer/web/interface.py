@@ -82,26 +82,37 @@ def get_server_limits() -> Dict[str, Any]:
 def apply_server_limits(
     params: Dict[str, Any], healer_type: str = "molecule"
 ) -> Dict[str, Any]:
-    """Apply server limits to parameters if in server mode."""
+    """
+    Apply server limits to request parameters if in server mode.
+
+    A limit of -1 disables that limit. Numeric parameters are clamped into
+    range; reaction tags that exceed the limit are rejected.
+
+    Raises:
+        ValueError: if the reaction tags exceed the limit, or include "all"
+            while the tag limit is in effect.
+    """
     if not SERVER_MODE:
         return params
 
     limited = params.copy()
 
-    if "max_evals_per_comp" in limited and limited["max_evals_per_comp"]:
-        limited["max_evals_per_comp"] = min(
-            limited["max_evals_per_comp"], SERVER_LIMITS["max_evals_per_comp"]
-        )
+    # The engine treats None and 0 as no limit, so both are capped too.
+    for key in ("max_evals_per_comp", "max_products_per_comp", "max_total_products"):
+        cap = SERVER_LIMITS[key]
+        if key not in limited or cap < 0:
+            continue
+        value = limited[key]
+        if value is None or value <= 0 or value > cap:
+            limited[key] = cap
 
-    if "max_products_per_comp" in limited and limited["max_products_per_comp"]:
-        limited["max_products_per_comp"] = min(
-            limited["max_products_per_comp"], SERVER_LIMITS["max_products_per_comp"]
-        )
-
-    if "max_total_products" in limited and limited["max_total_products"]:
-        limited["max_total_products"] = min(
-            limited["max_total_products"], SERVER_LIMITS["max_total_products"]
-        )
+    max_tags = SERVER_LIMITS["max_reaction_tags"]
+    tags = limited.get("reaction_tags") or []
+    if max_tags >= 0:
+        if any(tag.lower() == "all" for tag in tags):
+            raise ValueError('The "all" reaction tag is not available on this server')
+        if len(tags) > max_tags:
+            raise ValueError(f"At most {max_tags} reaction tags can be selected")
 
     if healer_type in ("molecule", "fragment"):
         if "sim_threshold" in limited:
@@ -110,27 +121,19 @@ def apply_server_limits(
                 min(limited["sim_threshold"], SERVER_LIMITS["sim_threshold_max"]),
             )
 
-        if "max_bbs_per_frag" in limited:
-            if (
-                limited["max_bbs_per_frag"] < 0
-                or limited["max_bbs_per_frag"] > SERVER_LIMITS["max_bbs_per_frag"]
-            ):
-                limited["max_bbs_per_frag"] = SERVER_LIMITS["max_bbs_per_frag"]
+        upper_caps = {
+            "max_bbs_per_frag": "max_bbs_per_frag",
+            "n_compositions": "n_compositions_max",
+            "retro_tree_depth": "retro_depth_max",
+        }
+        for key, limit_key in upper_caps.items():
+            cap = SERVER_LIMITS[limit_key]
+            if key in limited and cap >= 0 and limited[key] > cap:
+                limited[key] = cap
 
-        if "n_compositions" in limited:
-            limited["n_compositions"] = min(
-                limited["n_compositions"], SERVER_LIMITS["n_compositions_max"]
-            )
-
-        if "retro_tree_depth" in limited:
-            limited["retro_tree_depth"] = min(
-                limited["retro_tree_depth"], SERVER_LIMITS["retro_depth_max"]
-            )
-
-        if "min_frag_size" in limited:
-            limited["min_frag_size"] = max(
-                limited["min_frag_size"], SERVER_LIMITS["min_frag_size_min"]
-            )
+        min_size = SERVER_LIMITS["min_frag_size_min"]
+        if "min_frag_size" in limited and min_size >= 0:
+            limited["min_frag_size"] = max(limited["min_frag_size"], min_size)
 
     return limited
 

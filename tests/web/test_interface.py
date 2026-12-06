@@ -98,6 +98,13 @@ def test_repo_resolve_nonexistent_raises():
 
 
 class TestServerLimits:
+    @pytest.fixture
+    def server_mode(self, monkeypatch):
+        from healer.web import interface
+
+        monkeypatch.setattr(interface, "SERVER_MODE", True)
+        return interface
+
     def test_limits_are_returned_as_a_copy(self):
         from healer.web.interface import get_server_limits
 
@@ -108,29 +115,55 @@ class TestServerLimits:
     def test_requests_pass_through_in_local_mode(self):
         from healer.web import interface
 
-        params = {"max_total_products": 10**9}
+        params = {"max_total_products": None, "reaction_tags": ["all"]}
         assert interface.apply_server_limits(dict(params)) == params
 
-    def test_requests_are_clamped_in_server_mode(self, monkeypatch):
-        from healer.web import interface
-
-        monkeypatch.setattr(interface, "SERVER_MODE", True)
-        clamped = interface.apply_server_limits({"max_total_products": 10**9})
+    @pytest.mark.parametrize("requested", [10**9, None, 0])
+    def test_unbounded_requests_are_capped(self, server_mode, requested):
+        clamped = server_mode.apply_server_limits({"max_total_products": requested})
         assert (
             clamped["max_total_products"]
-            == interface.SERVER_LIMITS["max_total_products"]
+            == server_mode.SERVER_LIMITS["max_total_products"]
         )
 
-    def test_values_below_the_cap_are_untouched_in_server_mode(self, monkeypatch):
-        from healer.web import interface
+    def test_values_below_the_cap_are_untouched(self, server_mode):
+        clamped = server_mode.apply_server_limits({"max_total_products": 3})
+        assert clamped["max_total_products"] == 3
 
-        monkeypatch.setattr(interface, "SERVER_MODE", True)
-        assert (
-            interface.apply_server_limits({"max_total_products": 3})[
-                "max_total_products"
-            ]
-            == 3
-        )
+    def test_a_limit_of_minus_one_is_not_enforced(self, server_mode, monkeypatch):
+        monkeypatch.setitem(server_mode.SERVER_LIMITS, "max_total_products", -1)
+        monkeypatch.setitem(server_mode.SERVER_LIMITS, "max_bbs_per_frag", -1)
+        params = {"max_total_products": None, "max_bbs_per_frag": 500}
+        assert server_mode.apply_server_limits(dict(params)) == params
+
+    @pytest.mark.parametrize("requested, expected", [(0, 0), (5, 5), (50, 10)])
+    def test_bbs_per_fragment_is_capped_only_above_the_limit(
+        self, server_mode, monkeypatch, requested, expected
+    ):
+        monkeypatch.setitem(server_mode.SERVER_LIMITS, "max_bbs_per_frag", 10)
+        clamped = server_mode.apply_server_limits({"max_bbs_per_frag": requested})
+        assert clamped["max_bbs_per_frag"] == expected
+
+    def test_fragment_size_is_raised_to_the_minimum(self, server_mode, monkeypatch):
+        monkeypatch.setitem(server_mode.SERVER_LIMITS, "min_frag_size_min", 7)
+        clamped = server_mode.apply_server_limits({"min_frag_size": 3})
+        assert clamped["min_frag_size"] == 7
+
+    def test_too_many_reaction_tags_are_rejected(self, server_mode, monkeypatch):
+        monkeypatch.setitem(server_mode.SERVER_LIMITS, "max_reaction_tags", 2)
+        with pytest.raises(ValueError):
+            server_mode.apply_server_limits({"reaction_tags": ["a", "b", "c"]})
+
+    def test_the_all_tag_is_rejected_while_tags_are_limited(self, server_mode):
+        with pytest.raises(ValueError):
+            server_mode.apply_server_limits({"reaction_tags": ["All"]})
+
+    def test_the_all_tag_is_accepted_without_a_tag_limit(
+        self, server_mode, monkeypatch
+    ):
+        monkeypatch.setitem(server_mode.SERVER_LIMITS, "max_reaction_tags", -1)
+        params = {"reaction_tags": ["all"]}
+        assert server_mode.apply_server_limits(dict(params)) == params
 
 
 class TestFragmentCounting:

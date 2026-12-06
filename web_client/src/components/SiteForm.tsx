@@ -5,7 +5,7 @@ import {
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { IconInfoCircle } from '@tabler/icons-react';
-import { SiteRequest, getReactionTags, getBuildingBlocks, getServerLimits, BuildingBlockOption, ServerLimits } from '../api';
+import { SiteRequest, getReactionTags, getBuildingBlocks, getServerLimits, BuildingBlockOption, ServerLimits, serverCap, serverLimitNote } from '../api';
 
 const DEFAULT_REACTION_TAGS = [
     "amide coupling", "amide", "C-N bond formation", "C-N",
@@ -35,6 +35,7 @@ export function SiteForm({ onSubmit, isLoading }: SiteFormProps) {
     ]);
     const [serverLimits, setServerLimits] = useState<ServerLimits | null>(null);
     const [isServerMode, setIsServerMode] = useState(false);
+    const limits = isServerMode ? serverLimits : null;
 
     useEffect(() => {
         getReactionTags().then(tags => {
@@ -155,10 +156,10 @@ export function SiteForm({ onSubmit, isLoading }: SiteFormProps) {
                 />
 
                 <MultiSelect
-                    label={<LabelWithTooltip label="Reaction Tags" tooltip={`Select reaction tags to specify the reaction chemistry. One tag may point to multiple reaction.${isServerMode && serverLimits ? ` Server max: ${serverLimits.max_reaction_tags}` : ''}`} />}
+                    label={<LabelWithTooltip label="Reaction Tags" tooltip={`Select reaction tags to specify the reaction chemistry. One tag may point to multiple reaction.${serverLimitNote(limits, 'max_reaction_tags')}`} />}
                     data={reactionTags}
                     searchable
-                    maxValues={isServerMode && serverLimits ? serverLimits.max_reaction_tags : 20}
+                    maxValues={serverCap(limits, 'max_reaction_tags') ?? 20}
                     {...form.getInputProps('reaction_tags')}
                 />
                 
@@ -201,23 +202,23 @@ export function SiteForm({ onSubmit, isLoading }: SiteFormProps) {
                             {...form.getInputProps('shuffle_bb_order', { type: 'checkbox' })}
                         />
                         <NumberInput
-                            label={<LabelWithTooltip label="Max Evals / Comp" tooltip={`Maximum number of reaction attempts per composition.${isServerMode && serverLimits ? ` Server max: ${serverLimits.max_evals_per_comp}` : ''}`} />}
+                            label={<LabelWithTooltip label="Max Evals / Comp" tooltip={`Maximum number of reaction attempts per composition.${serverLimitNote(limits, 'max_evals_per_comp')}`} />}
                             min={1} 
-                            max={isServerMode && serverLimits ? serverLimits.max_evals_per_comp : undefined}
+                            max={serverCap(limits, 'max_evals_per_comp')}
                             {...form.getInputProps('max_evals_per_comp')}
                         />
                          <Group grow>
                             <NumberInput
-                                label={<LabelWithTooltip label="Max Products / Comp" tooltip={`Maximum number of products to generate per composition.${isServerMode && serverLimits ? ` Server max: ${serverLimits.max_products_per_comp}` : ''}`} />}
+                                label={<LabelWithTooltip label="Max Products / Comp" tooltip={`Maximum number of products to generate per composition.${serverLimitNote(limits, 'max_products_per_comp')}`} />}
                                 min={1}
-                                max={isServerMode && serverLimits ? serverLimits.max_products_per_comp : undefined}
+                                max={serverCap(limits, 'max_products_per_comp')}
                                 placeholder="Unlimited"
                                 {...form.getInputProps('max_products_per_comp')}
                             />
                             <NumberInput
-                                label={<LabelWithTooltip label="Max Total Products" tooltip={`Stop enumeration after generating this many products total.${isServerMode && serverLimits ? ` Server max: ${serverLimits.max_total_products}` : ''}`} />}
+                                label={<LabelWithTooltip label="Max Total Products" tooltip={`Stop enumeration after generating this many products total.${serverLimitNote(limits, 'max_total_products')}`} />}
                                 min={1}
-                                max={isServerMode && serverLimits ? serverLimits.max_total_products : undefined}
+                                max={serverCap(limits, 'max_total_products')}
                                 placeholder="Unlimited"
                                 {...form.getInputProps('max_total_products')}
                             />

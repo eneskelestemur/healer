@@ -24,6 +24,7 @@ from rdkit.Chem import QED, Descriptors, rdDepictor
 from healer.utils import utils
 from healer.web.interface import (
     SERVER_MODE,
+    apply_server_limits,
     discover_building_blocks,
     get_server_limits,
     run_enumeration_job,
@@ -113,9 +114,17 @@ def _run_job_sync(job_id: str, job_type: str, params: dict) -> None:
 # ============================================================================
 
 
+def _limited(params: dict, job_type: str) -> dict:
+    try:
+        return apply_server_limits(params, job_type)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
 @router.post("/enumerate/molecule", response_model=JobSubmitResponse)
 async def submit_molecule_enumeration(request: MoleculeRequest):
     params = request.model_dump() if hasattr(request, "model_dump") else request.dict()
+    params = _limited(params, "molecule")
 
     if USE_CELERY:
         task = task_enumerate_molecule.delay(params)
@@ -130,6 +139,7 @@ async def submit_molecule_enumeration(request: MoleculeRequest):
 @router.post("/enumerate/site", response_model=JobSubmitResponse)
 async def submit_site_enumeration(request: SiteRequest):
     params = request.model_dump() if hasattr(request, "model_dump") else request.dict()
+    params = _limited(params, "site")
 
     if USE_CELERY:
         task = task_enumerate_site.delay(params)
@@ -282,8 +292,7 @@ async def get_reaction_tags():
         with open(reaction_tags_path, "r") as f:
             tags = [line.strip() for line in f if line.strip()]
 
-        # Exclude "all" in server mode
-        if SERVER_MODE:
+        if SERVER_MODE and get_server_limits()["max_reaction_tags"] >= 0:
             tags = [tag for tag in tags if tag.lower() != "all"]
 
         return tags

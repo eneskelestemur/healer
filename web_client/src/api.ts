@@ -126,6 +126,17 @@ export const getServerLimits = async () => {
     return res.data;
 };
 
+// A negative limit means the server does not enforce it.
+export const serverCap = (limits: ServerLimits | null, key: keyof ServerLimits) => {
+    const value = limits?.[key];
+    return value !== undefined && value >= 0 ? value : undefined;
+};
+
+export const serverLimitNote = (limits: ServerLimits | null, key: keyof ServerLimits, bound = 'max') => {
+    const value = serverCap(limits, key);
+    return value === undefined ? '' : ` Server ${bound}: ${value}`;
+};
+
 export interface BuildingBlockOption {
     value: string;
     label: string;

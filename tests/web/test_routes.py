@@ -238,3 +238,42 @@ class TestDownload:
 
     def test_downloading_an_unknown_job_is_rejected(self, client: TestClient):
         assert client.get("/api/jobs/does-not-exist/download").status_code == 404
+
+
+class TestServerMode:
+    @pytest.fixture
+    def server_mode(self, monkeypatch):
+        from healer.web import interface, routes
+
+        monkeypatch.setattr(interface, "SERVER_MODE", True)
+        monkeypatch.setattr(routes, "SERVER_MODE", True)
+        return interface
+
+    def test_the_all_tag_is_rejected(self, client: TestClient, server_mode):
+        response = client.post(
+            "/api/enumerate/molecule",
+            json={"molecule": "CCO", "reaction_tags": ["all"]},
+        )
+        assert response.status_code == 400
+        assert "all" in response.json()["detail"]
+
+    def test_too_many_tags_are_rejected(
+        self, client: TestClient, server_mode, monkeypatch
+    ):
+        monkeypatch.setitem(server_mode.SERVER_LIMITS, "max_reaction_tags", 1)
+        response = client.post(
+            "/api/enumerate/site",
+            json={"molecule": "CCO", "reaction_tags": ["amide", "azole"]},
+        )
+        assert response.status_code == 400
+
+    def test_the_all_tag_is_hidden_while_tags_are_limited(
+        self, client: TestClient, server_mode
+    ):
+        assert "all" not in client.get("/api/utils/reaction-tags").json()
+
+    def test_the_all_tag_is_listed_without_a_tag_limit(
+        self, client: TestClient, server_mode, monkeypatch
+    ):
+        monkeypatch.setitem(server_mode.SERVER_LIMITS, "max_reaction_tags", -1)
+        assert "all" in client.get("/api/utils/reaction-tags").json()

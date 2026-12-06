@@ -38,7 +38,12 @@ shared deployment cannot be overwhelmed by one request.
 | `HEALER_LIMIT_MIN_FRAG` | Minimum fragment size | 7 |
 | `HEALER_LIMIT_MAX_RXN_TAGS` | Reaction tags per request | 10 |
 
-Requests exceeding a cap are clamped rather than rejected.
+Numeric requests exceeding a cap are clamped rather than rejected. A request
+that leaves an evaluation or product limit unset is given the cap. Requests
+with more reaction tags than allowed are rejected, as is the `all` tag.
+
+Set any cap except the similarity range to `-1` to disable it. Disabling
+`HEALER_LIMIT_MAX_RXN_TAGS` also makes the `all` tag available.
 
 ## Docker
 

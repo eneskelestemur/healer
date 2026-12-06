@@ -5,7 +5,7 @@ import {
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { IconAlertCircle, IconInfoCircle } from '@tabler/icons-react';
-import { MoleculeRequest, getReactionTags, getBuildingBlocks, getServerLimits, BuildingBlockOption, ServerLimits } from '../api';
+import { MoleculeRequest, getReactionTags, getBuildingBlocks, getServerLimits, BuildingBlockOption, ServerLimits, serverCap, serverLimitNote } from '../api';
 
 const DEFAULT_REACTION_TAGS = [
     "amide coupling", "amide", "C-N bond formation", "C-N",
@@ -35,6 +35,7 @@ export function MoleculeForm({ onSubmit, isLoading, isMultiFragment }: MoleculeF
     ]);
     const [serverLimits, setServerLimits] = useState<ServerLimits | null>(null);
     const [isServerMode, setIsServerMode] = useState(false);
+    const limits = isServerMode ? serverLimits : null;
 
     useEffect(() => {
         getReactionTags().then(tags => {
@@ -148,10 +149,10 @@ export function MoleculeForm({ onSubmit, isLoading, isMultiFragment }: MoleculeF
                 />
 
                 <MultiSelect
-                    label={<LabelWithTooltip label="Reaction Tags" tooltip={`Select reaction tags to specify the reaction chemistry. One tag may point to multiple reaction.${isServerMode && serverLimits ? ` Server max: ${serverLimits.max_reaction_tags}` : ''}`} />}
+                    label={<LabelWithTooltip label="Reaction Tags" tooltip={`Select reaction tags to specify the reaction chemistry. One tag may point to multiple reaction.${serverLimitNote(limits, 'max_reaction_tags')}`} />}
                     data={reactionTags}
                     searchable
-                    maxValues={isServerMode && serverLimits ? serverLimits.max_reaction_tags : 20}
+                    maxValues={serverCap(limits, 'max_reaction_tags') ?? 20}
                     {...form.getInputProps('reaction_tags')}
                 />
 
@@ -159,12 +160,12 @@ export function MoleculeForm({ onSubmit, isLoading, isMultiFragment }: MoleculeF
                     <Group justify="space-between" mb="xs">
                          <LabelWithTooltip 
                             label={`Similarity Threshold: ${form.values.sim_threshold}`} 
-                            tooltip={`Minimum Tversky similarity required between a fragment and a building block. Alternatively, use "Max BBs per fragment" if enumeration is not successful.${isServerMode && serverLimits ? ` Server limit: ${serverLimits.sim_threshold_min}-${serverLimits.sim_threshold_max}` : ''}`} 
+                            tooltip={`Minimum Tversky similarity required between a fragment and a building block. Alternatively, use "Max BBs per fragment" if enumeration is not successful.${limits ? ` Server limit: ${limits.sim_threshold_min}-${limits.sim_threshold_max}` : ''}`} 
                          />
                     </Group>
                     <Slider 
-                        min={isServerMode && serverLimits ? serverLimits.sim_threshold_min : 0} 
-                        max={isServerMode && serverLimits ? serverLimits.sim_threshold_max : 1} 
+                        min={limits?.sim_threshold_min ?? 0} 
+                        max={limits?.sim_threshold_max ?? 1} 
                         step={0.01} 
                         label={val => val.toFixed(2)}
                         {...form.getInputProps('sim_threshold')}
@@ -198,50 +199,50 @@ export function MoleculeForm({ onSubmit, isLoading, isMultiFragment }: MoleculeF
                         </Group>
                         <Group grow>
                             <NumberInput
-                                label={<LabelWithTooltip label="N Compositions" tooltip={`Number of different fragment compositions to explore.${isServerMode && serverLimits ? ` Server max: ${serverLimits.n_compositions_max}` : ''}`} />}
+                                label={<LabelWithTooltip label="N Compositions" tooltip={`Number of different fragment compositions to explore.${serverLimitNote(limits, 'n_compositions_max')}`} />}
                                 min={1} 
-                                max={isServerMode && serverLimits ? serverLimits.n_compositions_max : 100}
+                                max={serverCap(limits, 'n_compositions_max') ?? 100}
                                 {...form.getInputProps('n_compositions')}
                             />
                             <NumberInput
-                                label={<LabelWithTooltip label="Max BBs per Fragment" tooltip={`Use top N building blocks per fragment instead of similarity threshold. Set 0 to disable.${isServerMode && serverLimits ? ` Server max: ${serverLimits.max_bbs_per_frag}` : ''}`} />}
+                                label={<LabelWithTooltip label="Max BBs per Fragment" tooltip={`Use top N building blocks per fragment instead of similarity threshold. Set 0 to disable.${serverLimitNote(limits, 'max_bbs_per_frag')}`} />}
                                 min={0} 
-                                max={isServerMode && serverLimits ? serverLimits.max_bbs_per_frag : 100}
+                                max={serverCap(limits, 'max_bbs_per_frag') ?? 100}
                                 {...form.getInputProps('max_bbs_per_frag')}
                             />
                         </Group>
                         <NumberInput
-                            label={<LabelWithTooltip label="Max Evals / Comp" tooltip={`Maximum number of reaction attempts per composition.${isServerMode && serverLimits ? ` Server max: ${serverLimits.max_evals_per_comp}` : ''}`} />}
+                            label={<LabelWithTooltip label="Max Evals / Comp" tooltip={`Maximum number of reaction attempts per composition.${serverLimitNote(limits, 'max_evals_per_comp')}`} />}
                             min={1} 
-                            max={isServerMode && serverLimits ? serverLimits.max_evals_per_comp : undefined}
+                            max={serverCap(limits, 'max_evals_per_comp')}
                             {...form.getInputProps('max_evals_per_comp')}
                         />
                         <Group grow>
                             <NumberInput
-                                label={<LabelWithTooltip label="Max Products / Comp" tooltip={`Maximum number of products to generate per composition.${isServerMode && serverLimits ? ` Server max: ${serverLimits.max_products_per_comp}` : ''}`} />}
+                                label={<LabelWithTooltip label="Max Products / Comp" tooltip={`Maximum number of products to generate per composition.${serverLimitNote(limits, 'max_products_per_comp')}`} />}
                                 min={1}
-                                max={isServerMode && serverLimits ? serverLimits.max_products_per_comp : undefined}
+                                max={serverCap(limits, 'max_products_per_comp')}
                                 placeholder="Unlimited"
                                 {...form.getInputProps('max_products_per_comp')}
                             />
                             <NumberInput
-                                label={<LabelWithTooltip label="Max Total Products" tooltip={`Stop enumeration after generating this many products total.${isServerMode && serverLimits ? ` Server max: ${serverLimits.max_total_products}` : ''}`} />}
+                                label={<LabelWithTooltip label="Max Total Products" tooltip={`Stop enumeration after generating this many products total.${serverLimitNote(limits, 'max_total_products')}`} />}
                                 min={1}
-                                max={isServerMode && serverLimits ? serverLimits.max_total_products : undefined}
+                                max={serverCap(limits, 'max_total_products')}
                                 placeholder="Unlimited"
                                 {...form.getInputProps('max_total_products')}
                             />
                         </Group>
                         <Group grow>
                             <NumberInput 
-                                label={<LabelWithTooltip label="Retro Depth" tooltip={`Depth of the retrosynthetic tree search.${isServerMode && serverLimits ? ` Server max: ${serverLimits.retro_depth_max}` : ''}`} />}
+                                label={<LabelWithTooltip label="Retro Depth" tooltip={`Depth of the retrosynthetic tree search.${serverLimitNote(limits, 'retro_depth_max')}`} />}
                                 min={1} 
-                                max={isServerMode && serverLimits ? serverLimits.retro_depth_max : 5} 
+                                max={serverCap(limits, 'retro_depth_max') ?? 5} 
                                 {...form.getInputProps('retro_tree_depth')}
                             />
                             <NumberInput 
-                                label={<LabelWithTooltip label="Min Frag Size" tooltip={`Minimum number of heavy atoms for a fragment to be valid.${isServerMode && serverLimits ? ` Server min: ${serverLimits.min_frag_size_min}` : ''}`} />}
-                                min={isServerMode && serverLimits ? serverLimits.min_frag_size_min : 1} 
+                                label={<LabelWithTooltip label="Min Frag Size" tooltip={`Minimum number of heavy atoms for a fragment to be valid.${serverLimitNote(limits, 'min_frag_size_min', 'min')}`} />}
+                                min={serverCap(limits, 'min_frag_size_min') ?? 1} 
                                 max={15} 
                                 {...form.getInputProps('min_frag_size')}
                             />

@@ -24,8 +24,8 @@ in how the query is turned into fragments.
 [Reactions](reactions.md) for the full tag list.
 
 Log verbosity is separate from `show_progress` — see
-[Logging & Progress](logging.md). `verbose` is accepted as a deprecated alias
-for `show_progress`.
+[Logging & Progress](logging.md). `verbose` is a deprecated alias for
+`show_progress`.
 
 ## Shared `enumerate()` parameters
 
@@ -37,9 +37,8 @@ for `show_progress`.
 | `max_total_products` | Stop after this many products in total | `None` |
 | `n_jobs` | Parallel workers for synthesis, `-1` for all cores | `1` |
 
-> **The three limits are approximate.** They bound run time and guard against
-> combinatorial explosion; they are not exact quotas. One reaction attempt can
-> yield several products, so totals may overshoot.
+> **The three limits are approximate.** One reaction attempt can yield several
+> products, so totals may overshoot.
 
 ---
 
@@ -61,12 +60,12 @@ healer.enumerate(max_total_products=1000)
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `sim_threshold` | Minimum fragment-to-BB similarity | `0.5` |
-| `max_bbs_per_frag` | Keep only the N most similar BBs per fragment; `-1` uses the threshold | `-1` |
+| `max_bbs_per_frag` | Keep only the N most similar BBs per fragment; `0` or less uses the threshold | `-1` |
 
-`max_bbs_per_frag` gives predictable pool sizes and run times, and is required if
-you want [BayBE](guided-enumeration.md#bayesiansequenceoptimizer) to rank
-building blocks by similarity. `sim_threshold` is used only when
-`max_bbs_per_frag` is `-1`.
+`max_bbs_per_frag` gives predictable pool sizes and run times, and is required
+for [BayBE](guided-enumeration.md#bayesiansequenceoptimizer) to rank building
+blocks by similarity. `sim_threshold` applies only when `max_bbs_per_frag` is
+not positive.
 
 Matching uses a Tversky similarity weighted by a size penalty, so building blocks
 much larger than the fragment are down-ranked.
@@ -85,14 +84,12 @@ much larger than the fragment are down-ranked.
 | `custom_split_sites` | Explicit bonds to break, skipping the tree | `None` |
 
 Depth 1 splits the molecule in two; depth 2 splits those halves again, giving up
-to four fragments. Cost grows exponentially with depth and routes beyond depth 2
+to four fragments. Cost grows exponentially with depth, and routes beyond depth 2
 are rarely practical.
 
-`max_retro_nodes` bounds that growth. In ordinary use it never fires — fragments
-fall below `min_frag_size` after a couple of levels, which prunes the tree well
-before the default budget. It is a guard against pathological inputs: a large
-query, `reaction_tags='all'`, and a low `min_frag_size` together. When it does
-fire, enumeration continues with the smaller tree and logs a warning.
+`max_retro_nodes` guards against a tree exploding on a large query with
+`reaction_tags='all'` and a low `min_frag_size`. When it fires, enumeration
+continues with the smaller tree and logs a warning.
 
 Compositions are ordered by fragment count and truncated to `n_compositions`.
 
@@ -151,8 +148,8 @@ Use `healer view "<smiles>"` to see atom indices.
 `RotB (0, 10)`, `Rings (0, 10)`, `ArRings (0, 5)`, `Chiral (0, 5)`. Supply a dict
 to override, or call `set_rules(MW=(0, 300))` afterwards.
 
-Because products keep the whole query, filtering building blocks by property is
-how you keep products in a reasonable range.
+Products keep the whole query, so property rules on the building block are what
+keep products in a reasonable range.
 
 ### `set_query_mol()`
 

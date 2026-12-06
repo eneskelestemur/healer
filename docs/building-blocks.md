@@ -7,9 +7,7 @@ file works once it has been preprocessed.
 
 Raw SDF files must be annotated before use. Preprocessing removes salts and small
 disconnected fragments, then records which reaction templates each building block
-can participate in and at which reactant position. Storing these annotations up
-front is what keeps enumeration fast — at run time the reactant role is a
-dictionary lookup rather than a substructure match.
+can serve and at which reactant position.
 
 ```bash
 preprocess-bb ~/Downloads/Enamine_BBs.zip -o ~/.healer/buildingblocks/ --verbose
@@ -47,11 +45,10 @@ path = "/data/libraries/my_library_processed.sdf"
 ```
 
 The table name is the key you pass as `bb_source`, in Python, on the command
-line, and through the web API. `path` is required; relative paths resolve
-against the folder holding the config, so keeping the config next to your
-libraries makes the whole folder portable. A glob picks the most recently
-modified match, so a dated Enamine download can be dropped in without renaming.
-`label` is the name shown in the web interface and defaults to the key.
+line, and through the web API. `path` is required and resolves against the
+folder holding the config when relative; a glob picks the most recently modified
+match, so a dated download needs no renaming. `label` is the name shown in the
+web interface and defaults to the key.
 
 The example config defines `US_stock`, `EU_stock`, `Global_stock` and
 `Molport_Fast_Delivery` with the folder names the vendors' downloads unpack to.
@@ -78,17 +75,15 @@ h = MoleculeHEALER(bb_source='/path/to/my_library_processed.sdf')
 Relative paths resolve against the working directory, and glob patterns are
 accepted.
 
-SDF properties carried on a building block are picked up by name. The first of
-`id`, `catalog_id` or `molport id` present — matched case-insensitively — is
-reported in the `BBID` result columns, and a `URL` field in the `URL` columns;
-both are left empty when absent. Adding an `id` to an internal library is enough
-to trace every analog back to a catalog entry.
+SDF properties are picked up by name. The first of `id`, `catalog_id` or
+`molport id` present — matched case-insensitively — is reported in the `BBID`
+result columns, and a `URL` field in the `URL` columns. Both are empty when
+absent.
 
 ## Sharing a library across instances
 
-Loading a large SDF takes time and memory, so repositories are cached per
-resolved path. Constructing several HEALERs with the same `bb_source` reuses one
-copy automatically:
+Libraries are cached per resolved path, so several HEALERs with the same
+`bb_source` share one copy:
 
 ```python
 from healer import MoleculeHEALER, SiteHEALER, get_repository
@@ -105,5 +100,5 @@ site_healer = SiteHEALER(bb_repository=repo)
 ## Memory
 
 The whole library is loaded into memory with a fingerprint per building block.
-Budget roughly 1–2 GB per million building blocks. If you are working on a
-constrained machine, use a stock subset rather than the full catalog.
+Budget roughly 1–2 GB per million building blocks; on a constrained machine use
+a stock subset rather than the full catalog.

@@ -7,8 +7,8 @@ healer site <input> [options]       # site-specific enumeration
 healer view <smiles>                # render with atom indices
 ```
 
-Run `healer <command> --help` for the full list. Optimizers are Python-only and
-are not exposed on the command line — see [Guided Enumeration](guided-enumeration.md).
+Run `healer <command> --help` for the full list. Optimizers are Python-only —
+see [Guided Enumeration](guided-enumeration.md).
 
 ## Input
 
@@ -43,7 +43,7 @@ For log levels and progress bars, see [Logging & Progress](logging.md).
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--sim-threshold` | Minimum fragment-to-BB similarity | `0.5` |
-| `--max-bbs-per-frag` | Keep the N most similar BBs per fragment; `-1` uses `--sim-threshold` | `-1` |
+| `--max-bbs-per-frag` | Keep the N most similar BBs per fragment; `0` or less uses `--sim-threshold` | `-1` |
 | `--n-compositions` | Compositions to consider | `10` |
 | `--retro-depth` | Retrosynthesis tree depth | `1` |
 | `--min-frag-size` | Minimum fragment size in heavy atoms | `3` |
@@ -101,6 +101,6 @@ healer molecule inputs.csv --config run.json -o analogs.csv
 
 ## Batches
 
-One HEALER is constructed and reused for every molecule in the file, so the
-building block library is loaded once. Results are appended as each molecule
-finishes, and a failure on one molecule is logged without stopping the run.
+One HEALER is reused for every molecule in the file, so the library is loaded
+once. Results are appended as each molecule finishes, and a failure on one
+molecule is logged without stopping the run.

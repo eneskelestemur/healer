@@ -33,5 +33,5 @@ reaction templates.
 
 ## Demo
 
-[`notebooks/healer_demo.ipynb`](../notebooks/healer_demo.ipynb) walks through the
-Python API end to end with visualizations.
+[`notebooks/healer_demo.ipynb`](https://github.com/eneskelestemur/healer/blob/main/notebooks/healer_demo.ipynb)
+walks through the Python API with visualizations.

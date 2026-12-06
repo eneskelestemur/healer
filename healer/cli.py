@@ -367,7 +367,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-bbs-per-frag",
         type=int,
         default=-1,
-        help="Keep the N most similar BBs per fragment; -1 uses --sim-threshold (default: -1)",
+        help="Keep the N most similar BBs per fragment; 0 or less uses --sim-threshold (default: -1)",
     )
     mol_parser.add_argument(
         "--n-compositions",
@@ -434,7 +434,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-bbs-per-frag",
         type=int,
         default=-1,
-        help="Keep the N most similar BBs per fragment; -1 uses --sim-threshold (default: -1)",
+        help="Keep the N most similar BBs per fragment; 0 or less uses --sim-threshold (default: -1)",
     )
     frag_parser.set_defaults(func=lambda args: cmd_enumerate(args, "fragment"))
 

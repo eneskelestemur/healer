@@ -21,16 +21,13 @@ results = healer.get_results(calc_similarity=True, calc_properties=True)
 print(f"Generated {len(results)} analogs")
 ```
 
-The three calls map to the three stages of a run:
+The three calls are separate so the library is loaded once and reused:
 
 | Call | Does | Reused across |
 |------|------|---------------|
 | `MoleculeHEALER(...)` | Loads building blocks and reactions | Everything |
 | `set_query_mol(...)` | Fragments one query molecule | Many `enumerate()` calls |
 | `enumerate(...)` | Reassembles products | — |
-
-The split exists so the building block library is loaded once and reused across
-many query molecules:
 
 ```python
 for smiles in my_molecules:

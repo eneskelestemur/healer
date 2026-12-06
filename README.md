@@ -7,9 +7,9 @@
 
 <p align="center">
   <a href="https://healer.mml.unc.edu">Web Server</a> •
-  <a href="docs/installation.md">Installation</a> •
-  <a href="docs/quickstart.md">Quick Start</a> •
-  <a href="docs/README.md">Documentation</a> •
+  <a href="https://eneskelestemur.github.io/healer/installation/">Installation</a> •
+  <a href="https://eneskelestemur.github.io/healer/quickstart/">Quick Start</a> •
+  <a href="https://eneskelestemur.github.io/healer/">Documentation</a> •
   <a href="notebooks/healer_demo.ipynb">Demo</a> •
   <a href="#citation">Citation</a>
 </p>
@@ -37,7 +37,7 @@ pip install mol-healer
 ```
 
 Optional extras: `mol-healer[web]` for the browser interface, `mol-healer[opt]`
-for guided enumeration. See [Installation](docs/installation.md).
+for guided enumeration. See [Installation](https://eneskelestemur.github.io/healer/installation/).
 
 ## Quick Start
 
@@ -62,25 +62,25 @@ healer molecule "CCO" --bb-source test -o results.csv
 ```
 
 Production runs need a real building block library — see
-[Building Blocks](docs/building-blocks.md).
+[Building Blocks](https://eneskelestemur.github.io/healer/building-blocks/).
 
 ## Documentation
 
-Full documentation is in [`docs/`](docs/README.md).
+Full documentation: <https://eneskelestemur.github.io/healer/>
 
 | Guide | |
 |-------|---|
-| [Installation](docs/installation.md) | Package, extras, console scripts |
-| [Building Blocks](docs/building-blocks.md) | Downloading, preprocessing, selecting libraries |
-| [Quick Start](docs/quickstart.md) | A first enumeration |
-| [HEALER Classes](docs/healer-classes.md) | The three modes and their parameters |
-| [Guided Enumeration](docs/guided-enumeration.md) | Optimizing toward an objective |
-| [Results](docs/results.md) | Output columns and properties |
-| [Logging & Progress](docs/logging.md) | Log levels and progress bars |
-| [Command Line](docs/cli.md) | The `healer` CLI |
-| [Web Interface](docs/web-interface.md) | `healer-ui` and server mode |
-| [Reactions](docs/reactions.md) | Reaction library and contributing templates |
-| [Architecture](docs/architecture.md) | How the pieces fit together |
+| [Installation](https://eneskelestemur.github.io/healer/installation/) | Package, extras, console scripts |
+| [Building Blocks](https://eneskelestemur.github.io/healer/building-blocks/) | Downloading, preprocessing, selecting libraries |
+| [Quick Start](https://eneskelestemur.github.io/healer/quickstart/) | A first enumeration |
+| [HEALER Classes](https://eneskelestemur.github.io/healer/healer-classes/) | The three modes and their parameters |
+| [Guided Enumeration](https://eneskelestemur.github.io/healer/guided-enumeration/) | Optimizing toward an objective |
+| [Results](https://eneskelestemur.github.io/healer/results/) | Output columns and properties |
+| [Logging & Progress](https://eneskelestemur.github.io/healer/logging/) | Log levels and progress bars |
+| [Command Line](https://eneskelestemur.github.io/healer/cli/) | The `healer` CLI |
+| [Web Interface](https://eneskelestemur.github.io/healer/web-interface/) | `healer-ui` and server mode |
+| [Reactions](https://eneskelestemur.github.io/healer/reactions/) | Reaction library and contributing templates |
+| [Architecture](https://eneskelestemur.github.io/healer/architecture/) | How the pieces fit together |
 
 [`notebooks/healer_demo.ipynb`](notebooks/healer_demo.ipynb) walks through the
 Python API with visualizations. Release notes are in
@@ -88,7 +88,7 @@ Python API with visualizations. Release notes are in
 
 ## Contributing
 
-Reaction templates are welcome — see [Reactions](docs/reactions.md#contributing)
+Reaction templates are welcome — see [Reactions](https://eneskelestemur.github.io/healer/reactions/#contributing)
 for the entry format, then open an
 [issue](https://github.com/eneskelestemur/healer/issues).
 

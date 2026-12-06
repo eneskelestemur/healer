@@ -1,9 +1,6 @@
 # Installation
 
-## Requirements
-
-- Python ≥ 3.11
-- [Conda](https://docs.conda.io/en/latest/miniconda.html) is recommended but not required
+Requires Python ≥ 3.11.
 
 ## From PyPI
 
@@ -19,7 +16,7 @@ cd healer
 pip install -e .
 ```
 
-RDKit installs from PyPI on all common platforms. If you prefer conda:
+RDKit installs from PyPI on all common platforms. With conda instead:
 
 ```bash
 conda create -n healer python=3.12 -c conda-forge rdkit
@@ -39,14 +36,8 @@ Extras combine: `pip install 'mol-healer[web,opt]'`.
 
 ## Verifying the installation
 
-```python
-import healer
-
-print(healer.__version__)
-```
-
-The package ships a 100-compound building block set for testing, so this works
-without downloading anything:
+A 100-compound building block set ships with the package, so this runs without
+downloading anything:
 
 ```python
 from healer import MoleculeHEALER
@@ -54,12 +45,9 @@ from healer import MoleculeHEALER
 h = MoleculeHEALER(bb_source='test')
 ```
 
-For real work you need a full building block library — see
-[Building Blocks](building-blocks.md).
+Real work needs a full library — see [Building Blocks](building-blocks.md).
 
 ## Console scripts
-
-Installing the package puts three commands on your PATH:
 
 | Command | Purpose |
 |---------|---------|

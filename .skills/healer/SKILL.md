@@ -65,8 +65,8 @@ rerun if reaction templates change.
 - `max_bbs_per_frag=100` — keep the 100 closest blocks per fragment. Predictable
   pool sizes and run time. Required if you want `BayesianSequenceOptimizer` to
   rank blocks by similarity.
-- `sim_threshold=0.5` — used **only** when `max_bbs_per_frag=-1`. Pool size
-  depends on the query, so run time is unpredictable.
+- `sim_threshold=0.5` — used **only** when `max_bbs_per_frag` is not positive.
+  Pool size depends on the query, so run time is unpredictable.
 
 `retro_tree_depth=1` splits the query in two; `2` gives up to four fragments at
 much higher cost. Depth above 2 is rarely synthetically practical.

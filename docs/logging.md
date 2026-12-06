@@ -1,8 +1,7 @@
 # Logging & Progress
 
 HEALER logs through the standard `logging` module and stays silent until you
-attach a handler. Progress bars are separate from log verbosity and are
-controlled independently.
+attach a handler. Progress bars are controlled separately.
 
 ## Turning logging on
 
@@ -14,17 +13,15 @@ import healer
 healer.configure_logging('info')     # 'debug', 'info', 'warning', 'error'
 ```
 
-This attaches a stderr handler to the `healer` logger. Calling it again replaces
-the handler rather than stacking duplicates.
-
-You can also set a level without touching code:
+This attaches a stderr handler to the `healer` logger, replacing any it added
+before. To set a level without touching code:
 
 ```bash
 export HEALER_LOG_LEVEL=debug
 ```
 
-Applications with their own logging setup need neither — HEALER logs into the
-standard hierarchy and inherits whatever you have configured:
+Applications with their own logging setup need neither, and can configure
+HEALER's loggers directly:
 
 ```python
 import logging
@@ -34,7 +31,7 @@ logging.getLogger('healer.domain').setLevel(logging.WARNING)   # quieten a subtr
 ```
 
 Logger names follow the package layout, so `healer.application.healer`,
-`healer.domain.bb_repository`, and so on can each be tuned separately.
+`healer.domain.bb_repository` and so on can each be tuned separately.
 
 ## What each level means
 
@@ -45,11 +42,8 @@ Logger names follow the package layout, so `healer.application.healer`,
 | `INFO` | Milestones — library loaded, enumeration finished with counts and timing |
 | `DEBUG` | Per-composition and per-stage detail: stop reasons, composition dumps, per-round counts |
 
-Nothing is logged per product or per candidate above `DEBUG`. Where a loop needs
-to report a problem it counts occurrences and emits one summary, so a long run
-cannot bury you in repeated lines.
-
-`INFO` is a handful of lines per run:
+Nothing is logged per product or per candidate above `DEBUG`, so `INFO` is a
+handful of lines per run:
 
 ```
 [INFO] Loaded 100 building blocks indexed for 82 reaction types
@@ -73,16 +67,12 @@ export HEALER_PROGRESS=0
 ```
 
 **Only the outermost bar is drawn.** Enumerating a batch shows one bar over
-molecules; the per-composition bars inside each `enumerate()` suppress
-themselves. Nothing nests, and nothing is redrawn by an inner loop.
+molecules, and the per-composition bars inside each `enumerate()` suppress
+themselves. Log records scroll above the bar, so `DEBUG` with bars on stays
+legible.
 
-While a bar is live, log records are routed through `tqdm.write`, so they scroll
-above a bar that stays pinned to the bottom line. Running at `DEBUG` with bars on
-is legible.
-
-> `verbose` is still accepted as a deprecated alias for `show_progress`, where
-> `verbose >= 1` enables bars. It no longer affects log verbosity — use
-> `configure_logging` for that.
+> `verbose` is a deprecated alias for `show_progress`, where `verbose >= 1`
+> enables bars. It no longer affects log verbosity — use `configure_logging`.
 
 ## Command line
 
@@ -99,5 +89,5 @@ healer molecule inputs.csv --bb-source test -v -o out.csv    # full detail
 
 ## Web interface
 
-The web app logs through the same hierarchy and leaves formatting to whatever is
-hosting it, so uvicorn and Celery control the output.
+The web app logs through the same hierarchy and leaves formatting to uvicorn and
+Celery.

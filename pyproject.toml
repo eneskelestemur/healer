@@ -46,6 +46,10 @@ opt = [
     "pygad>=3.0",
     "baybe[chem]>=0.10",
 ]
+docs = [
+    "mkdocs>=1.6",
+    "mkdocs-material>=9.5",
+]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=4.1",
@@ -58,7 +62,7 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/eneskelestemur/healer"
 Repository = "https://github.com/eneskelestemur/healer"
-Documentation = "https://github.com/eneskelestemur/healer/blob/main/docs/README.md"
+Documentation = "https://eneskelestemur.github.io/healer/"
 Issues = "https://github.com/eneskelestemur/healer/issues"
 
 [project.scripts]

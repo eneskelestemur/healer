@@ -44,11 +44,10 @@ query molecule
    └─ _enumerate_*()              → EnumerationRecord objects (products)
 ```
 
-`_BaseHEALER` is a template method: it owns the assembly loop, while subclasses
-supply the two `_process_*` steps. That is the whole difference between the three
-modes — `MoleculeHEALER` builds a retrosynthesis tree, `FragmentHEALER` takes the
-components as given, `SiteHEALER` produces a single "fragment" that is the intact
-query.
+`_BaseHEALER` owns the assembly loop; subclasses supply the two `_process_*`
+steps. That is the whole difference between the three modes — `MoleculeHEALER`
+builds a retrosynthesis tree, `FragmentHEALER` takes the components as given,
+`SiteHEALER` produces a single "fragment" that is the intact query.
 
 Assembly seeds one record per building block in the first pool, then for each
 subsequent pool builds `(record, building block, reaction)` candidates and
@@ -64,22 +63,18 @@ materialized before it is pruned.
 | `None` or a `BaseStagewiseOptimizer` | `_enumerate_stagewise` |
 | A `BaseSequenceOptimizer` | `_enumerate_sequence` |
 
-Unoptimized runs use `PassthroughOptimizer`, whose hooks are the identity and
-whose scores are all `None`, so exhaustive and stagewise-guided enumeration share
-one code path rather than duplicating the loop.
-
-The sequence path is separate because the optimizer drives the outer loop through
-`ask`/`tell` rather than being called at fixed points.
+Unoptimized runs use `PassthroughOptimizer`, whose hooks are the identity, so
+exhaustive and stagewise-guided enumeration share one code path. The sequence
+path is separate because the optimizer drives the outer loop through `ask`/`tell`
+rather than being called at fixed points.
 
 ## Building block indexing
 
 `BBRepository.load()` reads the SDF once, computes a Morgan fingerprint per
 record, and builds an inverted index from reaction name to compatible building
-block indices — populated from the `rxn_annotations` written during
-preprocessing. Filtering by reaction is then a set union over that index.
-
-Repositories are cached per resolved path at module level, so several HEALER
-instances on the same library share one copy.
+block indices, from the `rxn_annotations` written during preprocessing. Filtering
+by reaction is then a set union over that index. Repositories are cached per
+resolved path at module level.
 
 `BuildingBlock` keeps its SMILES and rebuilds the RDKit `Mol` on demand;
 `evict()` drops the cached `Mol`. Records whose atoms carry properties that
@@ -91,28 +86,26 @@ their original `Mol`.
 `MoleculeHEALER._process_building_blocks` scores every fragment against every
 building block in chunks, as a `float16` matrix. The Tversky similarity is
 weighted by a size penalty, so building blocks much larger than the fragment rank
-lower. Pools are then taken as the top `max_bbs_per_frag` per fragment, or
-everything above `sim_threshold`.
+lower. Pools are the top `max_bbs_per_frag` per fragment, or everything above
+`sim_threshold`.
 
-Similarities are retained alongside the pools only in the capped case, where
-their size is bounded; under a threshold the pools are unbounded and the matrix
-is discarded.
+Similarities are kept alongside the pools only in the capped case, where their
+size is bounded.
 
 ## Parallelism
 
 `n_jobs` parallelizes the synthesis step with joblib's loky backend, dispatching
 candidates in chunks of 1000 to a top-level picklable worker.
 
-Worker processes re-import the RDKit patch described below, since monkey patches
-do not survive process boundaries.
+Worker processes re-import the RDKit patch described below, which does not
+survive process boundaries.
 
 ## The RDKit patch
 
 `BuildingBlock` is not an RDKit `Mol`, and `Mol` cannot practically be subclassed
-through its Boost bindings. `utils/rdkit_monkey_patch.py` therefore wraps the
-RDKit functions HEALER calls so they unwrap `BuildingBlock` arguments
-transparently.
+through its Boost bindings. `utils/rdkit_monkey_patch.py` wraps the RDKit
+functions HEALER calls so they unwrap `BuildingBlock` arguments transparently.
 
 It is applied on `import healer`, and independently by the CLI, web app, Celery
-worker, and joblib workers. Anything that reaches RDKit with a `BuildingBlock`
-before the patch is applied will fail with a Boost converter error.
+worker and joblib workers. Reaching RDKit with a `BuildingBlock` before it is
+applied fails with a Boost converter error.

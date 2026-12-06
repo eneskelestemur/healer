@@ -32,6 +32,9 @@ healer/data/buildingblocks/*
 # Cache directories
 cache/
 
+# MkDocs build output
+site/
+
 # Temporary / Scratch Files
 *scratch*
 *.log

@@ -1,0 +1,56 @@
+site_name: HEALER
+site_description: Hit Expansion to Advanced Leads Using Enumerated Reactions
+site_url: https://eneskelestemur.github.io/healer/
+repo_url: https://github.com/eneskelestemur/healer
+repo_name: eneskelestemur/healer
+edit_uri: edit/main/docs/
+
+docs_dir: docs
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.top
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+nav:
+  - Home: README.md
+  - Getting started:
+      - Installation: installation.md
+      - Building Blocks: building-blocks.md
+      - Quick Start: quickstart.md
+  - Using HEALER:
+      - HEALER Classes: healer-classes.md
+      - Guided Enumeration: guided-enumeration.md
+      - Results: results.md
+      - Logging & Progress: logging.md
+      - Command Line: cli.md
+      - Web Interface: web-interface.md
+  - Reference:
+      - Reactions: reactions.md
+      - Architecture: architecture.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+
+plugins:
+  - search

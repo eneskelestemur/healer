@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Data config: a TOML file listing the building block libraries by key, pointed
+  at with `HEALER_DATA_CONFIG`. Start from `data_config.example.toml`.
+- `HEALER_WORKERS_PER_JOB` — processes each web job uses for synthesis.
+- `HEALER_HOST`, `HEALER_PORT` and `FRONTEND_PORT` for docker compose.
+- Documentation site at <https://eneskelestemur.github.io/healer/>.
+
+### Changed
+
+- **`HEALER_DATA_DIR` is replaced by `HEALER_DATA_CONFIG`.** Libraries are listed
+  in the data config instead of being discovered by scanning a directory, and the
+  named sources (`US_stock` and the rest) come from it.
+- Server limits are enforced on the API, not only in the web form. Values over a
+  cap are clamped.
+- Any server limit except the similarity range can be set to `-1` to disable it.
+- In server mode `bb_source` must be a library key; paths are rejected.
+- `/api/info/building-blocks` returns keys and labels instead of file paths.
+- The `web` extra requires Pydantic 2.
+
+### Fixed
+
+- `test` resolved against the data directory, so it broke once one was set.
+- `HEALER_LIMIT_MAX_BBS=-1` replaced a requested `max_bbs_per_frag` with `-1`,
+  silently switching to similarity matching.
+- Web form inputs were capped at `-1` when a limit was disabled.
+
+### Removed
+
+- `web_client/Dockerfile`, unused.
+- `_build_bb_paths`, replaced by `load_libraries`.
+
 ## 0.2.1
 
 First release since 0.1.6. Version 0.2.0 was tagged but never published.

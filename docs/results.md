@@ -15,7 +15,7 @@ records = healer.get_results(as_dict=True)  # list of dicts
 | `calc_properties` | Add the property profile | `True` |
 | `skip_cns_mpo` | Skip CNS MPO when profiling | `True` |
 
-Both calculations cost time on large result sets; turn them off for a quick look.
+Both cost time on large result sets; turn them off for a quick look.
 
 ## Columns
 
@@ -41,14 +41,13 @@ adds `mw`, `logp`, `hba`, `hbd`, `tpsa`, `num_rotatable_bonds`, `fsp3`, `qed`,
 ## The query molecule is the first row
 
 Row one is the query itself, with empty building block columns and a
-`Similarity_to_query` of 1.001 so it sorts to the top. It gives a baseline to
-compare analogs against; drop it with `df[df['BB1'] != '']`.
+`Similarity_to_query` of 1.001 so it sorts to the top. Drop it with
+`df[df['BB1'] != '']`.
 
 ## Deduplication
 
 Rows are deduplicated on the `BB` and `Reaction` columns, so every distinct
-route is kept and the same product may appear more than once. A route repeated
-within the run keeps its first occurrence.
+route is kept and the same product may appear more than once.
 
 ## Raw records
 

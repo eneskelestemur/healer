@@ -1,9 +1,8 @@
 # Guided Enumeration
 
 By default enumeration is exhaustive: every fragment is paired with every
-compatible building block. When the search space is too large for that, an
-optimizer steers assembly toward a scoring function so only a promising subset is
-built.
+compatible building block. When that search space is too large, an optimizer
+steers assembly toward a scoring function so only a promising subset is built.
 
 Optimizers are available through the Python API only. Install them with:
 
@@ -32,8 +31,8 @@ opt = BeamSearchOptimizer(beam_width=50, batch_target_fn=batch_score)
 ```
 
 `batch_target_fn` must return one value per input molecule, using `None` for any
-it cannot score. Failures are logged and the molecule is dropped from the
-optimizer's feedback rather than ending the run.
+it cannot score. Unscored molecules are dropped from the optimizer's feedback
+rather than ending the run.
 
 ## Two families
 
@@ -70,8 +69,7 @@ healer.enumerate(optimizer=BeamSearchOptimizer(beam_width=100, target_fn=QED.qed
 |-----------|-------------|---------|
 | `beam_width` | Intermediates kept per stage | `100` |
 
-It scores every intermediate at every stage, so it calls the scorer far more than
-the sequence optimizers. Keep the scorer cheap.
+It scores every intermediate at every stage, so keep the scorer cheap.
 
 ## GeneticAlgorithmOptimizer
 
@@ -100,18 +98,16 @@ healer.enumerate(optimizer=opt, max_evals_per_comp=2000)
 | `random_seed` | Seed for reproducibility | `None` |
 | `max_domain_per_frag` | Cap on building blocks per fragment | `None` |
 
-Genes are building block indices, one per fragment, so a two-fragment query gives
-a two-gene problem. With few genes, raise `population_size` rather than the
-mutation rate to keep exploring — at two genes the mutation count is already
-clamped to one.
-
-If the search converges early, lower `keep_elitism` or raise `population_size`.
+Genes are building block indices, one per fragment, so a two-fragment query is a
+two-gene problem. With few genes, raise `population_size` rather than the
+mutation rate — at two genes the mutation count is already clamped to one. If the
+search converges early, also lower `keep_elitism`.
 
 ## BayesianSequenceOptimizer
 
 Bayesian optimization through BayBE, with building blocks featurized as MORDRED
-descriptors. Starts with diverse random picks and switches to a surrogate model
-once it has measurements.
+descriptors. Starts with diverse random picks, then switches to a surrogate
+model.
 
 ```python
 from healer import BayesianSequenceOptimizer
@@ -139,22 +135,20 @@ healer = MoleculeHEALER(bb_source='US_stock', max_bbs_per_frag=200)
 
 ## Budgets
 
-Each composition is searched independently: `init_search` is called once per
-composition, so an optimizer starts cold each time and
+Each composition is searched independently, so an optimizer starts cold each
+time:
 
 ```
 total evaluations ≈ n_compositions × max_evals_per_comp
 ```
 
-Size `n_compositions` and `max_evals_per_comp` together, and remember the limits
-are approximate.
+Size `n_compositions` and `max_evals_per_comp` together.
 
 ## Failures
 
 An optimizer that cannot continue raises `OptimizerError`. Enumeration logs a
-warning, abandons that composition, and moves to the next — one bad composition
-does not end the run. Running out of candidates is not an error; the search
-simply ends for that composition.
+warning, abandons that composition and moves to the next. Running out of
+candidates is not an error; the search just ends for that composition.
 
 ## Custom optimizers
 
@@ -180,9 +174,8 @@ class HeavyAtomCap(BaseStagewiseOptimizer):
         return [r for r, _ in ranked[:100]]
 ```
 
-Use `select_candidates` for anything judged from the building block alone, since
-it prunes before synthesis and receives a lazy generator. Anything that needs the
-product must go in `filter`.
+Use `select_candidates` for anything judged from the building block alone — it
+prunes before synthesis. Anything that needs the product must go in `filter`.
 
 For sequence optimizers, implement `init_search`, `ask`, and `tell`. `ask`
 returns building block tuples, one per fragment; `tell` receives `(bb_tuple,

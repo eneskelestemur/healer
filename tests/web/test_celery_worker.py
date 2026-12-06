@@ -76,3 +76,52 @@ class TestStageReporting:
                 json.dumps(meta)
 
         celery_worker._stage_reporter(FakeTask())("loading")
+
+
+# Run in a fresh interpreter: forking a process that has already used joblib
+# leaves the child holding a broken handle to the parent's worker pool. The
+# script shuts joblib's workers down, as they would otherwise hold its output
+# pipe open until their idle timeout.
+_POOL_SCRIPT = """
+import warnings
+
+from billiard.pool import Pool
+from joblib import Parallel, delayed
+from joblib.externals.loky import get_reusable_executor
+
+from healer.web.celery_worker import allow_child_processes
+
+
+def fell_back(_):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        Parallel(n_jobs=2, backend="loky")(delayed(abs)(i) for i in range(4))
+    get_reusable_executor().shutdown(wait=True)
+    return any("n_jobs=1" in str(w.message) for w in caught)
+
+
+with Pool(1, initializer={initializer}) as pool:
+    print(pool.apply(fell_back, (0,)))
+"""
+
+
+def _joblib_falls_back_in_a_pool_process(initializer: str) -> bool:
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "-c", _POOL_SCRIPT.format(initializer=initializer)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    )
+    return result.stdout.strip().splitlines()[-1] == "True"
+
+
+class TestChildProcesses:
+    def test_jobs_keep_their_workers_inside_a_pool_process(self):
+        assert not _joblib_falls_back_in_a_pool_process("allow_child_processes")
+
+    def test_without_the_hook_joblib_falls_back_to_one_worker(self):
+        assert _joblib_falls_back_in_a_pool_process("None")

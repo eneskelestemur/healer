@@ -47,6 +47,16 @@ accepted in local mode only.
 Set any cap except the similarity range to `-1` to disable it. Disabling
 `HEALER_LIMIT_MAX_RXN_TAGS` also makes the `all` tag available.
 
+## Processes per job
+
+`HEALER_WORKERS_PER_JOB` sets how many processes each job uses for synthesis,
+like `--n-jobs` on the command line; `-1` uses all cores. It applies in both
+modes and defaults to `1`. In server mode, `CELERY_CONCURRENCY` jobs run at
+once, so up to `CELERY_CONCURRENCY × HEALER_WORKERS_PER_JOB` cores can be busy.
+
+When a job is cancelled or hits the time limit, its extra processes finish the
+batch they are on and exit after a few idle minutes.
+
 ## Docker
 
 `docker-compose.yml` brings up the API, a Redis broker, and a Celery worker in

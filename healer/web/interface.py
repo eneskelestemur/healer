@@ -20,6 +20,8 @@ STAGES = ("loading", "fragmenting", "enumerating", "profiling")
 
 SERVER_MODE = os.environ.get("HEALER_SERVER_MODE", "false").lower() == "true"
 
+WORKERS_PER_JOB = int(os.environ.get("HEALER_WORKERS_PER_JOB", 1))
+
 # Default limits for server mode (can be overridden via env vars)
 SERVER_LIMITS = {
     "max_evals_per_comp": int(os.environ.get("HEALER_LIMIT_MAX_EVALS", 1000000)),
@@ -278,6 +280,7 @@ def run_molecule_enumeration(
             max_evals_per_comp=max_evals_per_comp,
             max_products_per_comp=max_products_per_comp,
             max_total_products=max_total_products,
+            n_jobs=WORKERS_PER_JOB,
         )
         notify("profiling")
         return healer.get_results(
@@ -324,6 +327,7 @@ def run_site_enumeration(
             max_evals_per_comp=max_evals_per_comp,
             max_products_per_comp=max_products_per_comp,
             max_total_products=max_total_products,
+            n_jobs=WORKERS_PER_JOB,
         )
         notify("profiling")
         return healer.get_results(

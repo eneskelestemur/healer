@@ -231,3 +231,30 @@ class TestEnumerationJob:
 
         payload = run_enumeration_job("molecule", dict(self.PARAMS))
         assert payload["stats"]["n_molecules"] >= 0
+
+    @pytest.mark.parametrize("job_type", ["molecule", "site"])
+    def test_jobs_use_the_configured_workers(self, monkeypatch, job_type):
+        from healer.application.healer import _BaseHEALER
+        from healer.web import interface
+
+        enumerate_ = _BaseHEALER.enumerate
+        seen = []
+
+        def spy(self, *args, n_jobs=1, **kwargs):
+            seen.append(n_jobs)
+            return enumerate_(self, *args, **kwargs)
+
+        monkeypatch.setattr(_BaseHEALER, "enumerate", spy)
+        monkeypatch.setattr(interface, "WORKERS_PER_JOB", 3)
+        params = (
+            dict(self.PARAMS)
+            if job_type == "molecule"
+            else {
+                "molecule": "c1ccccc1N",
+                "bb_source": "test",
+                "reaction_tags": ["all"],
+                "max_total_products": 5,
+            }
+        )
+        interface.run_enumeration_job(job_type, params)
+        assert seen == [3]

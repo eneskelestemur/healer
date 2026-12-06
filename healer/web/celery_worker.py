@@ -2,10 +2,12 @@
 Celery Task definitions to run HEALER enumerations in the background.
 """
 
+import multiprocessing
 import os
 from typing import Callable
 
 from celery import Celery
+from celery.signals import worker_process_init
 
 import healer.utils.rdkit_monkey_patch  # noqa: F401
 from healer.web.interface import run_enumeration_job
@@ -24,6 +26,13 @@ celery_app.conf.update(
     task_track_started=True,
     result_expires=7200,  # 2 hours — explicit TTL to prevent Redis bloat
 )
+
+
+@worker_process_init.connect
+def allow_child_processes(**_) -> None:
+    """Let jobs start their own worker processes (HEALER_WORKERS_PER_JOB)."""
+    # Prefork pool processes are daemonic, so joblib would fall back to n_jobs=1.
+    multiprocessing.current_process().daemon = False
 
 
 def _stage_reporter(task) -> Callable[[str], None]:

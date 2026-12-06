@@ -21,6 +21,8 @@
 - In server mode `bb_source` must be a library key; paths are rejected.
 - `/api/info/building-blocks` returns keys and labels instead of file paths.
 - The `web` extra requires Pydantic 2.
+- Python 3.14 is not supported: `baybe[chem]` needs `scikit-fingerprints`, which
+  excludes it. `requires-python` is now `>=3.11,<3.14`.
 - The job status `CANCELLED` is now `CANCELED`, and the cancel endpoint returns
   `canceled`.
 

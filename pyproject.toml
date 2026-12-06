@@ -24,7 +24,8 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Chemistry",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
-requires-python = ">=3.11"
+# Capped at 3.13: baybe[chem] needs scikit-fingerprints, which excludes 3.14.
+requires-python = ">=3.11,<3.14"
 dependencies = [
   "prop-profiler>=0.2.1",
   "numpy>=2.0",

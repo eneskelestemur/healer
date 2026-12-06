@@ -147,7 +147,7 @@ def test_job_status_response_success():
 
 
 def test_job_result_round_trip():
-    """JobResult serialises and deserialises cleanly."""
+    """JobResult serializes and deserializes cleanly."""
     result = JobResult(
         display=[{"Product": "CCO", "Similarity_to_query": 0.9}],
         complete=[{"Product": "CCO", "BB1": "CCN", "Reaction1_name": "amide coupling"}],

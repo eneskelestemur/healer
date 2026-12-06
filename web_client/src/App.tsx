@@ -37,7 +37,7 @@ function App() {
   const [results, setResults] = useState<EnumerationResult[]>([]);
   const [isMultiFragment, setIsMultiFragment] = useState(false);
   const [serverMode, setServerMode] = useState<'celery' | 'local'>('local');
-  const [wasCancelled, setWasCancelled] = useState(false);
+  const [wasCanceled, setWasCanceled] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   
   const [molRefData, setMolRefData] = useState<MolReferenceData | null>(null);
@@ -55,7 +55,7 @@ function App() {
   const cancelMutation = useMutation({
     mutationFn: cancelJob,
     onSuccess: () => {
-      setWasCancelled(true);
+      setWasCanceled(true);
       setCurrentJobId(null);
     },
     onError: (err: any) => {
@@ -66,7 +66,7 @@ function App() {
   const onJobSubmitted = (jobId: string) => {
     setCurrentJobId(jobId);
     setResults([]);
-    setWasCancelled(false);
+    setWasCanceled(false);
     setSubmitError(null);
   };
 
@@ -159,7 +159,7 @@ function App() {
   // The card reports the newest thing that happened, newest cause first.
   const cardStatus: JobStatusResponse['status'] | undefined =
     submitError ? 'FAILURE'
-    : wasCancelled ? 'CANCELLED'
+    : wasCanceled ? 'CANCELED'
     : isSubmitting ? 'PENDING'
     : jobQuery.data?.status;
 
@@ -296,7 +296,7 @@ function App() {
                         stats={jobQuery.data?.result?.stats}
                         error={submitError ?? jobQuery.data?.error}
                         canCancel={serverMode !== 'local' && !!currentJobId}
-                        isCancelling={cancelMutation.isPending}
+                        isCanceling={cancelMutation.isPending}
                         onCancel={() => currentJobId && cancelMutation.mutate(currentJobId)}
                      />
                  </Stack>

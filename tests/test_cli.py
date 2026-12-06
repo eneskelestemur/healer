@@ -236,7 +236,7 @@ def test_parallelization_speedup(test_bb_repository: BBRepository, tmp_path: Pat
 
     Uses max_bbs_per_frag=-1 (all 100 test BBs) to produce a large candidate
     set (~100 seeds × 100 BBs × n_reactions per composition), then runs two
-    compositions uncapped.  A warm-up parallel call initialises the loky
+    compositions uncapped.  A warm-up parallel call initializes the loky
     worker pool before the timed runs, so process-spawn cost is excluded.
     """
     import time

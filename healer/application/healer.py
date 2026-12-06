@@ -68,7 +68,7 @@ DEFAULT_BB_RULES = {
 
 
 def _chunked(iterable, size: int):
-    """Yield successive chunks from an iterable without materialising it fully."""
+    """Yield successive chunks from an iterable without materializing it fully."""
     it = iter(iterable)
     while True:
         chunk = list(islice(it, size))

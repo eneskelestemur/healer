@@ -15,7 +15,7 @@ interface StatusCardProps {
     stats?: JobStats;
     error?: string;
     canCancel: boolean;
-    isCancelling: boolean;
+    isCanceling: boolean;
     onCancel: () => void;
 }
 
@@ -25,10 +25,10 @@ function runningLabel(status?: JobStatusResponse['status'], stage?: JobStage) {
     return 'Running…';
 }
 
-export function StatusCard({ status, stage, stats, error, canCancel, isCancelling, onCancel }: StatusCardProps) {
+export function StatusCard({ status, stage, stats, error, canCancel, isCanceling, onCancel }: StatusCardProps) {
     if (!status) return null;
 
-    const isRunning = status !== 'SUCCESS' && status !== 'FAILURE' && status !== 'CANCELLED';
+    const isRunning = status !== 'SUCCESS' && status !== 'FAILURE' && status !== 'CANCELED';
 
     return (
         <Paper p="md" withBorder shadow="sm">
@@ -46,7 +46,7 @@ export function StatusCard({ status, stage, stats, error, canCancel, isCancellin
                                 variant="light"
                                 leftSection={<IconX size={14} />}
                                 disabled={!canCancel}
-                                loading={isCancelling}
+                                loading={isCanceling}
                                 onClick={onCancel}
                             >
                                 Cancel
@@ -80,10 +80,10 @@ export function StatusCard({ status, stage, stats, error, canCancel, isCancellin
                     </Group>
                 )}
 
-                {status === 'CANCELLED' && (
+                {status === 'CANCELED' && (
                     <Group gap="xs" wrap="nowrap">
                         <IconX size={16} color="var(--mantine-color-orange-6)" />
-                        <Text size="sm">Job cancelled.</Text>
+                        <Text size="sm">Job canceled.</Text>
                     </Group>
                 )}
             </Stack>

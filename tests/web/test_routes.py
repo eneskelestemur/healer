@@ -60,7 +60,7 @@ def test_molecule_enumeration_submit_and_poll(client: TestClient):
 
     Key choices:
     - bb_source='test': uses the bundled 100-BB SDF, always available.
-    - reaction_tags=['all']: maximise chance of reactions firing.
+    - reaction_tags=['all']: maximize chance of reactions firing.
     - sim_threshold=0.0: accept all BBs regardless of similarity.
     - max_total_products=5: fast, we just need to confirm the pipeline works.
     - retro_tree_depth=1: single split, fastest path.
@@ -164,9 +164,23 @@ def test_site_enumeration_submit_and_poll(client: TestClient):
 
 
 def test_cancel_nonexistent_job_local_mode(client: TestClient):
-    """In local mode, cancelling a nonexistent job returns 400."""
+    """In local mode, canceling a nonexistent job returns 400."""
     resp = client.post("/api/jobs/nonexistent-job-id/cancel")
     assert resp.status_code == 400
+
+
+def test_canceling_a_known_job_reports_canceled(client: TestClient):
+    """The cancel endpoint and the job store agree on the spelling."""
+    submit = client.post(
+        "/api/enumerate/molecule",
+        json={"molecule": "CCO", "bb_source": "test", "max_total_products": 1},
+    )
+    job_id = submit.json()["job_id"]
+
+    resp = client.post(f"/api/jobs/{job_id}/cancel")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "canceled"
+    assert client.get(f"/api/jobs/{job_id}").json()["status"] == "CANCELED"
 
 
 class TestUtilityEndpoints:

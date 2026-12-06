@@ -21,6 +21,8 @@
 - In server mode `bb_source` must be a library key; paths are rejected.
 - `/api/info/building-blocks` returns keys and labels instead of file paths.
 - The `web` extra requires Pydantic 2.
+- The job status `CANCELLED` is now `CANCELED`, and the cancel endpoint returns
+  `canceled`.
 
 ### Fixed
 
@@ -28,6 +30,8 @@
 - `HEALER_LIMIT_MAX_BBS=-1` replaced a requested `max_bbs_per_frag` with `-1`,
   silently switching to similarity matching.
 - Web form inputs were capped at `-1` when a limit was disabled.
+- `GeneticAlgorithmOptimizer` discarded its best combination between
+  generations with pygad >= 3.4, which also made its results worse.
 
 ### Removed
 
@@ -59,7 +63,7 @@ First release since 0.1.6. Version 0.2.0 was tagged but never published.
 - `get_results()` keeps one row per distinct route, so the same product can
   appear more than once with different building blocks or reactions. Scripts
   that assumed unique products will see more rows.
-- `verbose` is deprecated in favour of `show_progress`.
+- `verbose` is deprecated in favor of `show_progress`.
 
 ### Fixed
 

@@ -78,10 +78,8 @@ class TestStageReporting:
         celery_worker._stage_reporter(FakeTask())("loading")
 
 
-# Run in a fresh interpreter: forking a process that has already used joblib
-# leaves the child holding a broken handle to the parent's worker pool. The
-# script shuts joblib's workers down, as they would otherwise hold its output
-# pipe open until their idle timeout.
+# A fresh interpreter: forking after joblib has run leaves the child with a broken
+# handle to the parent's pool. The script stops its workers to free the output pipe.
 _POOL_SCRIPT = """
 import warnings
 

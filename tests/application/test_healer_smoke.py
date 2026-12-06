@@ -2,7 +2,7 @@
 Smoke tests for MoleculeHEALER and SiteHEALER end-to-end pipelines.
 
 Design philosophy:
-  - Use the bundled 100-BB test set and reaction_tags='all' to maximise the
+  - Use the bundled 100-BB test set and reaction_tags='all' to maximize the
     chance of actual chemistry happening with a small library.
   - sim_threshold=0.0 so no BB is rejected by fingerprint similarity — with
     100 BBs a similarity filter would almost certainly return nothing.
@@ -45,7 +45,7 @@ def molecule_healer(test_bb_repository: BBRepository) -> MoleculeHEALER:
 
 
 def test_molecule_healer_initializes(molecule_healer: MoleculeHEALER):
-    """HEALER object initialises and reactions are loaded."""
+    """HEALER object initializes and reactions are loaded."""
     assert len(molecule_healer.reactions) > 0, "No reactions loaded"
     assert molecule_healer._bb_repo.is_loaded
 
@@ -125,7 +125,7 @@ def test_molecule_healer_get_results_as_dataframe(molecule_healer: MoleculeHEALE
 
 def test_molecule_healer_reruns_on_different_mol(test_bb_repository: BBRepository):
     """
-    set_query_mol can be called again on the same instance without reinitialising.
+    set_query_mol can be called again on the same instance without reinitializing.
     Uses aspirin, which is small and fast.
     """
     healer = MoleculeHEALER(
@@ -187,7 +187,7 @@ def test_site_healer_pipeline(site_healer: SiteHEALER):
     """
     Full SiteHEALER pipeline: set_query_mol → enumerate → get_results.
     No reactive_sites specified so all atoms are considered reactive — this
-    maximises the chance of a reaction firing with the small test library.
+    maximizes the chance of a reaction firing with the small test library.
     """
     site_healer.set_query_mol(query_mol=PENICILLIN_SMILES)
     site_healer.enumerate(max_total_products=10)

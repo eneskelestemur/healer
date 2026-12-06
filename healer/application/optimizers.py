@@ -3,6 +3,7 @@ Optimizer interfaces and implementations for guided enumeration.
 """
 
 import logging
+import warnings
 from abc import ABC, abstractmethod
 from typing import Callable, Iterable, List, Optional, Tuple
 
@@ -16,6 +17,15 @@ from healer.domain.reaction_template import ReactionTemplate21
 logger = logging.getLogger(__name__)
 
 Candidate = Tuple[EnumerationRecord, BuildingBlock, ReactionTemplate21]
+
+# pygad >= 3.4 reuses a solution's earlier fitness instead of re-calling fitness_func,
+# so a combination would keep the -1e9 it had before its score arrived.
+_PYGAD_FITNESS_STATE = (
+    "last_generation_elitism",
+    "last_generation_elitism_indices",
+    "last_generation_parents",
+    "previous_generation_fitness",
+)
 
 
 class OptimizerError(RuntimeError):
@@ -485,6 +495,15 @@ class GeneticAlgorithmOptimizer(BaseSequenceOptimizer):
             random_seed=self.random_seed,
         )
 
+        missing = [a for a in _PYGAD_FITNESS_STATE if not hasattr(self._ga, a)]
+        if missing:
+            warnings.warn(
+                f"pygad does not expose {', '.join(missing)}; the GA may "
+                "discard its best combination between generations.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
     def ask(self) -> List[Tuple[BuildingBlock, ...]]:
         """
         Map the current population onto building block combinations.
@@ -497,12 +516,18 @@ class GeneticAlgorithmOptimizer(BaseSequenceOptimizer):
             for sol in self._ga.population
         ]
 
+    def _reset_fitness_memory(self) -> None:
+        """Drop pygad's cached fitness so fitness_func is called again."""
+        for attr in _PYGAD_FITNESS_STATE:
+            if hasattr(self._ga, attr):
+                setattr(self._ga, attr, None)
+
     def tell(self, results: List[Tuple[Tuple[BuildingBlock, ...], float]]) -> None:
         """
-        Load the reported scores into the fitness cache and advance the GA by
-        one generation. The cache accumulates across generations so elites
-        carried over from earlier ones keep their fitness. Combinations that
-        have never been scored fall back to -1e9 and are selected against.
+        Load the reported scores into the fitness cache and advance the GA by one
+        generation. pygad's fitness memory is dropped first so elites are re-scored
+        against the current cache. Combinations that have never been scored fall
+        back to -1e9 and are selected against.
 
         Args:
             results: (bb_tuple, score) pairs for the last proposed combinations.
@@ -512,6 +537,7 @@ class GeneticAlgorithmOptimizer(BaseSequenceOptimizer):
             if key is not None:
                 self._score_cache[key] = score
         self._report_skipped(len(results))
+        self._reset_fitness_memory()
         self._ga.run()
 
 

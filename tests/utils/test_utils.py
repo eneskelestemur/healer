@@ -90,7 +90,7 @@ class TestSimilarity:
 
     def test_tversky_weights_the_query_by_default(self, fps):
         """
-        The default weighting favours the query, so a substructure of a larger
+        The default weighting favors the query, so a substructure of a larger
         molecule scores higher than the reverse comparison.
         """
         small, large = fps[0], fps[3]

@@ -70,7 +70,7 @@ export type JobStage = 'loading' | 'fragmenting' | 'enumerating' | 'profiling';
 
 export interface JobStatusResponse {
     job_id: string;
-    status: 'PENDING' | 'STARTED' | 'PROGRESS' | 'SUCCESS' | 'FAILURE' | 'RETRY' | 'CANCELLED';
+    status: 'PENDING' | 'STARTED' | 'PROGRESS' | 'SUCCESS' | 'FAILURE' | 'RETRY' | 'CANCELED';
     result?: JobResult;
     progress?: { stage?: JobStage };
     error?: string;

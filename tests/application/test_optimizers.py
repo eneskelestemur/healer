@@ -10,6 +10,7 @@ from rdkit.Chem import QED, Crippen
 
 from healer.application.healer import FragmentHEALER, MoleculeHEALER
 from healer.application.optimizers import (
+    _PYGAD_FITNESS_STATE,
     BaseOptimizer,
     BayesianSequenceOptimizer,
     BeamSearchOptimizer,
@@ -348,6 +349,59 @@ def test_ga_keeps_its_best_combination_across_generations(
         )
         running = max(running, best)
     assert round_bests[-1] == pytest.approx(max(round_bests))
+
+
+def test_pygad_exposes_the_fitness_state_we_clear():
+    """A rename in pygad would silently bring back the lost-elite bug."""
+    pygad = pytest.importorskip("pygad")
+
+    ga = pygad.GA(
+        num_generations=1,
+        num_parents_mating=2,
+        sol_per_pop=4,
+        num_genes=2,
+        gene_space=[[0, 1], [0, 1]],
+        gene_type=int,
+        fitness_func=lambda g, s, i: 0.0,
+    )
+    missing = [attr for attr in _PYGAD_FITNESS_STATE if not hasattr(ga, attr)]
+    assert not missing, f"pygad no longer exposes {missing}"
+
+
+def test_the_fitness_memory_is_cleared_before_each_generation(
+    ga_healer: MoleculeHEALER,
+):
+    """tell() must drop pygad's cached fitness so elites are re-scored."""
+    ga_healer.set_query_mol(PENICILLIN_SMILES, n_compositions=1)
+
+    stale = object()
+    at_run = []
+
+    class Spy(GeneticAlgorithmOptimizer):
+        def tell(self, results):
+            ga = self._ga
+            for attr in _PYGAD_FITNESS_STATE:
+                setattr(ga, attr, stale)
+            run = ga.run
+
+            def record_then_run():
+                at_run.append([getattr(ga, a) for a in _PYGAD_FITNESS_STATE])
+                run()
+
+            ga.run = record_then_run
+            try:
+                super().tell(results)
+            finally:
+                ga.run = run
+
+    opt = Spy(population_size=6, random_seed=0, target_fn=logp_fn)
+    ga_healer.enumerate(optimizer=opt, max_evals_per_comp=30, max_total_products=100)
+
+    assert at_run, "tell() never advanced the GA"
+    for state in at_run:
+        assert all(value is None for value in state), (
+            "pygad kept its cached fitness into the next generation"
+        )
 
 
 def test_optimizer_error_does_not_abort_enumeration(ga_healer: MoleculeHEALER, caplog):

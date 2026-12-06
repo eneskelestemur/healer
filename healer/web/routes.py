@@ -170,17 +170,17 @@ async def cancel_job(job_id: str):
     if USE_CELERY:
         try:
             celery_app.control.revoke(job_id, terminate=True)
-            return {"job_id": job_id, "status": "cancelled"}
+            return {"job_id": job_id, "status": "canceled"}
         except Exception as e:
             logger.error("Failed to cancel job %s: %s", job_id, e)
             raise HTTPException(status_code=500, detail="Failed to cancel job") from e
     else:
         # A local job runs inside its submit request, so it has already finished.
         if job_id in _local_jobs:
-            _local_jobs[job_id]["status"] = "CANCELLED"
+            _local_jobs[job_id]["status"] = "CANCELED"
             return {
                 "job_id": job_id,
-                "status": "cancelled",
+                "status": "canceled",
                 "note": "Local mode - job may have already completed",
             }
         raise HTTPException(status_code=400, detail="Cannot cancel jobs in local mode")

@@ -43,7 +43,7 @@ web = [
     "celery[redis]>=5.3",
 ]
 opt = [
-    "pygad>=3.0",
+    "pygad>=3.4",   # 3.4 is the first release whose elitism survives one-generation runs
     "baybe[chem]>=0.10",
 ]
 docs = [
